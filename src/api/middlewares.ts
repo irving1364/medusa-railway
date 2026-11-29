@@ -2,6 +2,7 @@ import { defineMiddlewares, validateAndTransformBody } from "@medusajs/framework
 import multer from "multer"
 import { CreateProjectSchema, UpdateProjectSchema, ProjectStatusSchema } from "./admin/projects/validators"
 import { CreateMaterialSchema, UpdateMaterialSchema, CreateRedirectSchema } from "./admin/materials/validators"
+import { CreateFinishSchema, UpdateFinishSchema } from "./admin/finishes/validators"
 import { CreateQuoteSchema, UpdateQuoteSchema, QuoteStatusSchema, SendQuoteSchema, ProfileSchema } from "./admin/quotes/validators"
 import { UpdateCompanySchema } from "./admin/companies/validators"
 import { z } from "zod"
@@ -21,6 +22,8 @@ export default defineMiddlewares({
     { matcher: "/admin/projects/:id/status", method: "POST", middlewares: [validateAndTransformBody(ProjectStatusSchema)] },
     { matcher: "/admin/materials", method: "POST", middlewares: [validateAndTransformBody(CreateMaterialSchema)] },
     { matcher: "/admin/materials/:id", method: "POST", middlewares: [validateAndTransformBody(UpdateMaterialSchema)] },
+    { matcher: "/admin/finishes", method: "POST", middlewares: [validateAndTransformBody(CreateFinishSchema)] },
+    { matcher: "/admin/finishes/:id", method: "POST", middlewares: [validateAndTransformBody(UpdateFinishSchema)] },
     { matcher: "/admin/product-redirects", method: "POST", middlewares: [validateAndTransformBody(CreateRedirectSchema)] },
     { matcher: "/admin/web-uploads", method: "POST", middlewares: [upload.array("files")] },
     { matcher: "/admin/quotes", method: "POST", middlewares: [validateAndTransformBody(CreateQuoteSchema)] },

@@ -3,6 +3,9 @@ import { Badge, Button, IconButton, Input, Text, Textarea, Tooltip } from "@medu
 import { ArrowDownMini, ArrowUpMini, Plus, Trash } from "@medusajs/icons"
 import { useEffect, useRef, useState } from "react"
 import { lineAmount, lineFromProduct, money, newLine, productLeadTime, searchProducts, totalsOf, type QuoteLine } from "../lib/quotes"
+import { listFinishes, productFinishes, type Finish, type ProductFinishes } from "../lib/web-products"
+import { sdk } from "../lib/sdk"
+import QuoteLineFinishes from "./quote-line-finishes"
 
 interface Props {
   lines: QuoteLine[]
@@ -19,6 +22,24 @@ export default function QuoteLines({ lines, taxRate, onChange, disabled }: Props
   const [searching, setSearching] = useState(false)
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
+  // Colours offered by the catalogue products on the quote (metadata.finishes), loaded on demand
+  const [palette, setPalette] = useState<Finish[] | null>(null)
+  const [configs, setConfigs] = useState<Record<string, ProductFinishes | null>>({})
+  const productIds = Array.from(new Set(lines.map((l) => l.product_id).filter(Boolean) as string[]))
+  const missing = productIds.filter((id) => !(id in configs))
+
+  useEffect(() => {
+    if (!missing.length) return
+    setConfigs((c) => ({ ...c, ...Object.fromEntries(missing.map((id) => [id, null])) }))
+    sdk.admin.product.list({ id: missing, limit: missing.length, fields: "id,metadata" } as HttpTypes.AdminProductListParams)
+      .then(({ products }) => setConfigs((c) => ({ ...c, ...Object.fromEntries(products.map((p) => [p.id, productFinishes(p.metadata)])) })))
+      .catch(() => {})
+  }, [missing.join(",")])
+
+  useEffect(() => {
+    if (palette || !Object.values(configs).some(Boolean)) return
+    listFinishes().then(({ finishes }) => setPalette(finishes)).catch(() => setPalette([]))
+  }, [configs, palette])
 
   useEffect(() => {
     if (!q.trim()) { setResults([]); return }
@@ -33,7 +54,10 @@ export default function QuoteLines({ lines, taxRate, onChange, disabled }: Props
     return () => document.removeEventListener("mousedown", close)
   }, [])
 
-  const add = (line: QuoteLine, hint?: string) => { onChange([...lines, line], hint || undefined); setQ(""); setOpen(false) }
+  const add = (line: QuoteLine, hint?: string, product?: HttpTypes.AdminProduct) => {
+    if (product && line.product_id) setConfigs((c) => ({ ...c, [line.product_id as string]: productFinishes(product.metadata) }))
+    onChange([...lines, line], hint || undefined); setQ(""); setOpen(false)
+  }
   const set = (i: number, patch: Partial<QuoteLine>) => onChange(lines.map((l, k) => (k === i ? { ...l, ...patch } : l)))
   const move = (i: number, dir: -1 | 1) => { const j = i + dir; if (j < 0 || j >= lines.length) return; const next = [...lines]; ;[next[i], next[j]] = [next[j], next[i]]; onChange(next) }
   const remove = (i: number) => onChange(lines.filter((_, k) => k !== i))
@@ -62,12 +86,12 @@ export default function QuoteLines({ lines, taxRate, onChange, disabled }: Props
                     {(p.variants || []).map((v) => {
                       const price = (v.prices || []).find((pr) => pr.currency_code === "pab")?.amount ?? (v.prices || [])[0]?.amount
                       return (
-                        <button key={v.id} type="button" onClick={() => add(lineFromProduct(p, v, taxRate), productLeadTime(p))} className="rounded-full border border-ui-border-base px-2.5 py-1 text-xs hover:bg-ui-bg-subtle">
+                        <button key={v.id} type="button" onClick={() => add(lineFromProduct(p, v, taxRate), productLeadTime(p), p)} className="rounded-full border border-ui-border-base px-2.5 py-1 text-xs hover:bg-ui-bg-subtle">
                           {v.title}{v.sku ? <span className="ml-1 font-mono text-[10px] text-ui-fg-muted">{v.sku}</span> : null}{price != null ? <span className="ml-1 text-ui-fg-subtle">· {money(Number(price))}</span> : null}
                         </button>
                       )
                     })}
-                    {!(p.variants || []).length && <button type="button" onClick={() => add(lineFromProduct(p, undefined, taxRate), productLeadTime(p))} className="rounded-full border border-ui-border-base px-2.5 py-1 text-xs hover:bg-ui-bg-subtle">Agregar</button>}
+                    {!(p.variants || []).length && <button type="button" onClick={() => add(lineFromProduct(p, undefined, taxRate), productLeadTime(p), p)} className="rounded-full border border-ui-border-base px-2.5 py-1 text-xs hover:bg-ui-bg-subtle">Agregar</button>}
                   </div>
                 </div>
               ))}
@@ -105,6 +129,9 @@ export default function QuoteLines({ lines, taxRate, onChange, disabled }: Props
                 <div className="flex flex-col gap-1"><Text size="xsmall" className="text-ui-fg-subtle">ITBMS %</Text><Input size="small" type="number" min={0} max={100} step="0.5" value={num(l.tax_rate)} onChange={(e) => set(i, { tax_rate: Number(e.target.value) })} disabled={disabled} /></div>
                 <div className="flex flex-col gap-1 text-right"><Text size="xsmall" className="text-ui-fg-subtle">Importe</Text><Text size="small" weight="plus" className="pt-1.5">{money(lineAmount(l))}</Text></div>
               </div>
+              {l.product_id && configs[l.product_id] && palette && (
+                <QuoteLineFinishes config={configs[l.product_id] as ProductFinishes} palette={palette} description={l.description} onDescription={(description) => set(i, { description })} disabled={disabled} />
+              )}
               <div className="mt-2 flex flex-col gap-1">
                 <Text size="xsmall" className="text-ui-fg-subtle">Descripción técnica (sale en el PDF bajo la línea)</Text>
                 <Textarea rows={3} value={l.description || ""} onChange={(e) => set(i, { description: e.target.value || null })} placeholder="Fabricada en acero inoxidable 304, calibre 18… Medidas: 150 × 60 × 80 cm. No incluye: …" disabled={disabled} />

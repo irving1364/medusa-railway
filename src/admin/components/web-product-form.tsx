@@ -8,6 +8,7 @@ import {
 import type { Company } from "../lib/companies"
 import DatasheetSection from "./datasheet-section"
 import FeaturesEditor from "./features-editor"
+import FinishesSection from "./finishes-section"
 import ProductMedia from "./product-media"
 
 interface Props {
@@ -28,9 +29,10 @@ interface Props {
 const SECTIONS = [
   { id: "info", n: "01", title: "Información general", hint: "Identificación y descripción del producto." },
   { id: "specs", n: "02", title: "Especificaciones técnicas", hint: "Dimensiones y características del producto." },
-  { id: "media", n: "03", title: "Fotografías y documentación", hint: "Imágenes del producto y ficha técnica descargable." },
-  { id: "publish", n: "04", title: "Disponibilidad, SEO y publicación", hint: "Configure cómo aparecerá el producto en la web." },
-  { id: "datasheet", n: "05", title: "Ficha técnica", hint: "PDF generado con los datos del producto y estos campos; se actualiza al guardar." },
+  { id: "finishes", n: "03", title: "Colores y acabados", hint: "Colores de estructura y tapiz que el cliente puede elegir en la web." },
+  { id: "media", n: "04", title: "Fotografías y documentación", hint: "Imágenes del producto y ficha técnica descargable." },
+  { id: "publish", n: "05", title: "Disponibilidad, SEO y publicación", hint: "Configure cómo aparecerá el producto en la web." },
+  { id: "datasheet", n: "06", title: "Ficha técnica", hint: "PDF generado con los datos del producto y estos campos; se actualiza al guardar." },
 ]
 
 const Field = ({ label, hint, required, right, children }: { label: string; hint?: string; required?: boolean; right?: React.ReactNode; children: React.ReactNode }) => (
@@ -68,7 +70,7 @@ const Section = ({ s, children }: { s: (typeof SECTIONS)[number]; children: Reac
   </Container>
 )
 
-/** The four-block product form from the specification. Suggestions regenerate until a field is edited by hand. */
+/** The product form from the specification (blocks 01–06) from the specification. Suggestions regenerate until a field is edited by hand. */
 export default function WebProductForm({ value, onChange, categories, materials, onManageMaterials, isNew, productId, previousHandles = [], companies = [], generating = false, onRegenerate }: Props) {
   const lines = useMemo(() => categories.filter((c) => !c.parent_category_id), [categories])
   const category = categories.find((c) => c.id === value.categoryId) || null
@@ -254,6 +256,11 @@ export default function WebProductForm({ value, onChange, categories, materials,
 
       {/* 03 */}
       <Section s={SECTIONS[2]}>
+        <FinishesSection value={value.finishes} onChange={(finishes) => onChange({ ...value, finishes })} images={value.images} />
+      </Section>
+
+      {/* 04 */}
+      <Section s={SECTIONS[3]}>
         <ProductMedia
           images={value.images}
           thumbnail={value.thumbnail}
@@ -267,8 +274,8 @@ export default function WebProductForm({ value, onChange, categories, materials,
         />
       </Section>
 
-      {/* 04 */}
-      <Section s={SECTIONS[3]}>
+      {/* 05 */}
+      <Section s={SECTIONS[4]}>
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
             <Label size="small" weight="plus">Empresa</Label>
@@ -394,8 +401,8 @@ export default function WebProductForm({ value, onChange, categories, materials,
         </div>
       </Section>
 
-      {/* 05 */}
-      <Section s={SECTIONS[4]}>
+      {/* 06 */}
+      <Section s={SECTIONS[5]}>
         <DatasheetSection
           value={value.datasheet}
           onChange={(datasheet) => onChange({ ...value, datasheet })}

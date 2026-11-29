@@ -1,4 +1,5 @@
 import type { HttpTypes } from "@medusajs/framework/types"
+import type { CSSProperties } from "react"
 import { sdk } from "./sdk"
 
 /* ─── Domain ───────────────────────────────────────────────────────────────── */
@@ -14,6 +15,41 @@ export const AVAILABILITY: { value: Availability; label: string; hint: string }[
 export const availabilityLabel = (v: string | null | undefined) => AVAILABILITY.find((a) => a.value === v)?.label || "Bajo pedido"
 
 export interface Material { id: string; name: string; active: boolean; sort_order: number }
+
+/* Colours and finishes ("Colores y acabados") */
+export type FinishGroup = "structure" | "upholstery"
+export interface Finish { id: string; group: FinishGroup; name: string; code: string | null; hex: string; metallic: boolean; description: string | null; extra_cost: boolean; active: boolean; sort_order: number }
+export const FINISH_GROUPS: { value: FinishGroup; label: string; short: string; hint: string }[] = [
+  { value: "structure", label: "Color de estructura", short: "Estructura", hint: "Pintura electrostática del cuerpo o metal sin pintar." },
+  { value: "upholstery", label: "Color de tapiz", short: "Tapiz", hint: "Tapizado de asientos, respaldos y colchonetas." },
+]
+/** Per group: null = not offered, "all" = every active colour (including ones added later), or a fixed list of ids. */
+export type FinishChoice = null | "all" | string[]
+/** metadata.finishes — what the product offers and which photo shows which colour. */
+export interface ProductFinishes { structure: FinishChoice; upholstery: FinishChoice; images: Record<string, Partial<Record<FinishGroup, string>>> }
+export const emptyFinishes = (): ProductFinishes => ({ structure: null, upholstery: null, images: {} })
+export const finishLabel = (f: Pick<Finish, "name" | "code">) => (f.code ? `${f.name} (${f.code})` : f.name)
+/** Colours of the palette a product offers in a group (active ones, palette order). */
+export const offered = (choice: FinishChoice, palette: Finish[], group: FinishGroup) => {
+  if (!choice) return []
+  const list = palette.filter((f) => f.group === group && f.active)
+  return choice === "all" ? list : list.filter((f) => choice.includes(f.id))
+}
+export const swatchStyle = (f: Pick<Finish, "hex" | "metallic">): CSSProperties =>
+  f.metallic ? { background: `linear-gradient(135deg, #eef0f1 0%, ${f.hex} 38%, #9aa0a4 52%, ${f.hex} 66%, #f4f5f6 100%)` } : { background: f.hex }
+
+const readChoice = (v: unknown): FinishChoice => (v === "all" ? "all" : Array.isArray(v) ? v.map(String) : null)
+const readFinishes = (v: unknown): ProductFinishes => {
+  if (!v || typeof v !== "object") return emptyFinishes()
+  const o = v as Record<string, unknown>
+  return { structure: readChoice(o.structure), upholstery: readChoice(o.upholstery), images: o.images && typeof o.images === "object" ? (o.images as ProductFinishes["images"]) : {} }
+}
+
+/** Finishes of a product from its metadata, or null when it offers no colours. */
+export const productFinishes = (metadata: unknown): ProductFinishes | null => {
+  const f = readFinishes((metadata as Record<string, unknown> | null)?.finishes)
+  return f.structure || f.upholstery ? f : null
+}
 
 export interface Category { id: string; name: string; handle: string; parent_category_id: string | null }
 
@@ -95,6 +131,8 @@ export interface WebProductForm {
   uses: string
   /** "Opciones" row of the specification table */
   options: string
+  /** Colours offered on the web (metadata.finishes) */
+  finishes: ProductFinishes
   /** Sales channels = companies whose web shows the product */
   salesChannelIds: string[]
   seoTitle: string
@@ -111,7 +149,7 @@ export const emptyForm = (): WebProductForm => ({
   title: "", categoryId: null, subtitle: "", subtitleCustom: false, material: "", description: "",
   dimLength: "", dimDepth: "", dimHeight: "", dimAdjustable: false, dimLengthMax: "", dimDepthMax: "", dimHeightMax: "", dimNote: "", features: [], optionTitle: "Modelo", variants: [{ id: "", title: "Estándar", sku: "", price: "", length: "", width: "", height: "" }],
   images: [], thumbnail: null, datasheetUrl: null, datasheetName: null, datasheet: emptyDatasheet(),
-  availability: "on_order", showPrice: false, featured: false, homeOrder: "", leadTime: "", uses: "", options: "", salesChannelIds: [], seoTitle: "", seoTitleCustom: false, handle: "", handleCustom: false,
+  availability: "on_order", showPrice: false, featured: false, homeOrder: "", leadTime: "", uses: "", options: "", finishes: emptyFinishes(), salesChannelIds: [], seoTitle: "", seoTitleCustom: false, handle: "", handleCustom: false,
   seoDescription: "", seoDescriptionCustom: false, status: "draft", extraMeta: {},
 })
 
@@ -182,7 +220,7 @@ export const dimensionsLine = (f: Pick<WebProductForm, "dimLength" | "dimDepth" 
 
 export type AdminProduct = HttpTypes.AdminProduct
 
-const FORM_META_KEYS = ["material", "dim_length", "dim_depth", "dim_height", "dim_adjustable", "dim_length_max", "dim_depth_max", "dim_height_max", "dim_note", "features", "availability", "show_price", "seo_title", "seo_title_custom", "seo_description", "seo_description_custom", "handle_custom", "subtitle_custom", "image_alts", "datasheet_url", "datasheet_name", "datasheet", "dimensions", "home_order", "lead_time", "uses", "options"]
+const FORM_META_KEYS = ["material", "dim_length", "dim_depth", "dim_height", "dim_adjustable", "dim_length_max", "dim_depth_max", "dim_height_max", "dim_note", "features", "availability", "show_price", "seo_title", "seo_title_custom", "seo_description", "seo_description_custom", "handle_custom", "subtitle_custom", "image_alts", "datasheet_url", "datasheet_name", "datasheet", "dimensions", "home_order", "lead_time", "uses", "options", "finishes"]
 
 const str = (v: unknown) => (v === null || v === undefined ? "" : String(v))
 const numStr = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? fmt(v) : typeof v === "string" && num(v) !== null ? v : "")
@@ -224,12 +262,26 @@ export const toForm = (p: AdminProduct): WebProductForm => {
     leadTime: str(m.lead_time),
     uses: str(m.uses),
     options: str(m.options),
+    finishes: readFinishes(m.finishes),
     seoTitle: str(m.seo_title), seoTitleCustom: m.seo_title_custom === true,
     handle: p.handle || "", handleCustom: m.handle_custom === true,
     seoDescription: str(m.seo_description), seoDescriptionCustom: m.seo_description_custom === true,
     status: p.status === "published" ? "published" : "draft",
     extraMeta,
   }
+}
+
+/** metadata.finishes: null when the product offers no colours; photo tags only for photos still in the gallery and colours still offered. */
+const finishesPayload = (f: WebProductForm) => {
+  const { structure, upholstery, images } = f.finishes
+  if (!structure && !upholstery) return null
+  const urls = new Set(f.images.map((i) => i.url))
+  const allowed = (group: FinishGroup, id: string | undefined) => {
+    const choice = group === "structure" ? structure : upholstery
+    return !!id && !!choice && (choice === "all" || choice.includes(id))
+  }
+  const tags = Object.fromEntries(Object.entries(images).filter(([url]) => urls.has(url)).map(([url, t]) => [url, Object.fromEntries((["structure", "upholstery"] as const).filter((g) => allowed(g, t[g])).map((g) => [g, t[g]]))]).filter(([, t]) => Object.keys(t as object).length))
+  return { structure, upholstery, images: tags }
 }
 
 /** Builds the Medusa create/update payload. Native fields where Medusa has them; the rest in metadata. */
@@ -261,6 +313,7 @@ export const toPayload = (f: WebProductForm, category: Category | null, salesCha
     lead_time: f.leadTime.trim() || null,
     uses: f.uses.trim() || null,
     options: f.options.trim() || null,
+    finishes: finishesPayload(f),
   }
   const optionTitle = f.optionTitle.trim() || "Modelo"
   const rows = f.variants.filter((v) => v.title.trim())
@@ -351,6 +404,12 @@ export const deleteMaterial = (id: string) => api<{ id: string }>(`/admin/materi
 export const listRedirects = (product_id: string) => api<{ redirects: { id: string; from_handle: string; to_handle: string }[] }>("/admin/product-redirects", { query: { product_id } })
 export const createRedirect = (from_handle: string, to_handle: string, product_id: string) =>
   api<{ redirects: { id: string; from_handle: string; to_handle: string }[] }>("/admin/product-redirects", { method: "POST", body: { from_handle, to_handle, product_id } })
+
+export const listFinishes = () => api<{ finishes: Finish[] }>("/admin/finishes")
+export type FinishInput = Omit<Finish, "id" | "active" | "sort_order"> & { active?: boolean; sort_order?: number }
+export const createFinish = (body: FinishInput) => api<{ finish: Finish }>("/admin/finishes", { method: "POST", body })
+export const updateFinish = (id: string, body: Partial<FinishInput>) => api<{ finish: Finish }>(`/admin/finishes/${id}`, { method: "POST", body })
+export const deleteFinish = (id: string) => api<{ id: string }>(`/admin/finishes/${id}`, { method: "DELETE" })
 
 export interface UploadedFile { id: string; url: string; name: string; width?: number; height?: number; size?: number; optimized?: boolean }
 

@@ -1,9 +1,10 @@
 import { MedusaService } from "@medusajs/framework/utils"
+import Finish from "./models/finish"
 import Material from "./models/material"
 import ProductRedirect from "./models/product-redirect"
 
-/** Catalogue helpers for the "Productos web" form: material list and product URL redirects. */
-class CatalogModuleService extends MedusaService({ Material, ProductRedirect }) {
+/** Catalogue helpers for the "Productos web" form: material list, colour/finish palette and product URL redirects. */
+class CatalogModuleService extends MedusaService({ Material, ProductRedirect, Finish }) {
   /**
    * Records that `from` now lives at `to`. Chains are collapsed (a → b, then b → c becomes a → c and b → c)
    * and a redirect pointing back to a handle that is live again is removed.
