@@ -44,7 +44,7 @@ const PurchaseSettingsPage = () => {
             <div className="grid gap-4 px-6 py-4 md:grid-cols-3">
               <Field label="Prefijo" hint="Ej. P → P00017"><Input {...text("number_prefix")} /></Field>
               <Field label="Siguiente número" hint="Para continuar la numeración de Odoo."><Input type="number" min={1} value={value.next_number} onChange={(e) => set("next_number", Number(e.target.value) || 1)} /></Field>
-              <Field label="ITBMS por defecto (%)"><Input type="number" min={0} step="0.5" value={value.tax_rate} onChange={(e) => set("tax_rate", Number(e.target.value) || 0)} /></Field>
+              <Field label="ITBMS por defecto (%)"><Input type="number" min={0} step="0.5" value={Number(value.tax_rate)} onChange={(e) => set("tax_rate", Number(e.target.value) || 0)} /></Field>
             </div>
           </Container>
           <Container className="divide-y p-0">

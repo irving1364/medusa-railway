@@ -74,8 +74,8 @@ export const PaymentSchema = z.object({
 })
 export const PurchaseProfileSchema = z.object({
   number_prefix: z.string().max(10).optional(),
-  next_number: z.number().int().min(1).max(10000000).optional(),
+  next_number: z.coerce.number().int().min(1).max(10000000).optional(),
   ship_to_name: optText(200), ship_to_address: optText(400), ship_to_phone: optText(80), payment_terms: optText(2000),
-  tax_rate: z.number().min(0).max(100).optional(),
+  tax_rate: z.coerce.number().min(0).max(100).optional(),
   email_signature: optText(2000),
 })

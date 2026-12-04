@@ -77,7 +77,7 @@ const QuoteSettingsPage = () => {
               <Field label="Dígitos" hint="Ancho del número: 4 → 0001, 5 → 00001."><Input type="number" min={3} max={8} value={value.number_digits} onChange={(e) => set("number_digits", Number(e.target.value) || 4)} /></Field>
               <Field label="Siguiente número" hint="Para continuar la numeración de Odoo."><Input type="number" min={1} value={value.next_number} onChange={(e) => set("next_number", Number(e.target.value) || 1)} /></Field>
               <Field label="Validez (días)"><Input type="number" min={1} value={value.validity_days} onChange={(e) => set("validity_days", Number(e.target.value) || 30)} /></Field>
-              <Field label="ITBMS por defecto (%)"><Input type="number" min={0} step="0.5" value={value.tax_rate} onChange={(e) => set("tax_rate", Number(e.target.value) || 0)} /></Field>
+              <Field label="ITBMS por defecto (%)"><Input type="number" min={0} step="0.5" value={Number(value.tax_rate)} onChange={(e) => set("tax_rate", Number(e.target.value) || 0)} /></Field>
               <div className="md:col-span-3"><Field label="Firma del correo (opcional)" hint="Texto al final del mensaje; vacío = marca y contactos."><Textarea rows={3} {...text("email_signature")} /></Field></div>
             </div>
           </Container>
