@@ -3,12 +3,12 @@ import { Badge, Button, Container, Heading, Prompt, Tabs, Text, toast } from "@m
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
 import CustomerForm from "../../../components/customer-form"
-import { ActivityList, MonthChart, ProductsTab, QuotesTab, ReportTiles, WebTab, WorkTab } from "../../../components/customer-report"
+import { ActivityList, MonthChart, NotesTab, ProductsTab, QuotesTab, ReportTiles, WebTab, WorkTab } from "../../../components/customer-report"
 import { ago, fmtD, getCustomerReport, type CustomerReport } from "../../../lib/customer-report"
 import { customerName, deleteCustomer, errorMessage, fiscalId, getCustomer, toInput, toPayload, updateCustomer, validate, type CustomerInput } from "../../../lib/customers"
 import { money } from "../../../lib/quotes"
 
-const TABS = ["resumen", "cotizaciones", "taller", "web", "productos", "datos"] as const
+const TABS = ["resumen", "cotizaciones", "taller", "entregas", "web", "productos", "datos"] as const
 type Tab = (typeof TABS)[number]
 
 /** /clientes/:id — the customer's report (quotes, workshop, web requests, products, activity) and their data. */
@@ -87,6 +87,7 @@ const CustomerPage = () => {
           <Tabs.Trigger value="resumen">Resumen</Tabs.Trigger>
           <Tabs.Trigger value="cotizaciones">Cotizaciones{count(s?.quotes)}</Tabs.Trigger>
           <Tabs.Trigger value="taller">Taller{count(s?.work_orders)}</Tabs.Trigger>
+          <Tabs.Trigger value="entregas">Notas de entrega{count(report?.delivery_notes.length)}</Tabs.Trigger>
           <Tabs.Trigger value="web">Pedidos web{count(s?.web_orders)}</Tabs.Trigger>
           <Tabs.Trigger value="productos">Productos{count(report?.products.length)}</Tabs.Trigger>
           <Tabs.Trigger value="datos">Datos del cliente</Tabs.Trigger>
@@ -133,6 +134,7 @@ const CustomerPage = () => {
             <Container>
               {tab === "cotizaciones" && <QuotesTab r={report} name={name} />}
               {tab === "taller" && <WorkTab r={report} />}
+              {tab === "entregas" && <NotesTab r={report} name={name} />}
               {tab === "web" && <WebTab r={report} />}
               {tab === "productos" && <ProductsTab r={report} />}
             </Container>

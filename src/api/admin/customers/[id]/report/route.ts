@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { lineAmount, type QuoteLine } from "../../../../../modules/quote/service"
 import { quoteService, serialize as serializeQuote, type Loose } from "../../../quotes/helpers"
 import { serializeOrder, workshopService } from "../../../workshop/helpers"
+import { deliveryService, serialize as serializeNote } from "../../../delivery-notes/helpers"
 
 const DAY = 86400000
 /** Panama calendar day / month of a timestamp (UTC−5). */
@@ -41,6 +42,16 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
   const orderMap = new Map<string, Loose>()
   for (const o of [...ordersA, ...ordersB]) orderMap.set(o.id, serializeOrder(o))
   const workOrders = [...orderMap.values()].sort(newestFirst("created_at"))
+
+  // Delivery notes: the customer's, or made from their workshop orders
+  const ds = deliveryService(req)
+  const workIds = workOrders.map((o) => o.id)
+  const notesA = await ds.listDeliveryNotes({ customer_id: customer.id } as Loose)
+  const notesB = workIds.length ? await ds.listDeliveryNotes({ work_order_id: workIds } as Loose) : []
+  const noteMap = new Map<string, Loose>()
+  for (const n of [...notesA, ...notesB]) noteMap.set(n.id, serializeNote(n))
+  const deliveryNotes = [...noteMap.values()].sort(newestFirst("created_at"))
+  const liveNotes = deliveryNotes.filter((n) => n.status !== "cancelled")
 
   // Web quote requests (Medusa orders) by customer or e-mail
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
@@ -134,6 +145,11 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
     if (o.released_at) events.push({ ...ref, at: o.released_at, type: "work_released", text: `${o.number} liberada por calidad` })
     if (o.delivered_at) events.push({ ...ref, at: o.delivered_at, type: "work_delivered", text: `${o.number} entregada${o.delivery_note ? ` · ${o.delivery_note}` : ""}` })
   }
+  for (const n of deliveryNotes) {
+    const ref = { kind: "delivery_note", id: n.id, number: n.number }
+    events.push({ ...ref, at: n.created_at, type: "note_created", text: `Nota de entrega ${n.number} preparada · ${n.units} unidad${n.units === 1 ? "" : "es"}${n.work_order_number ? ` (${n.work_order_number})` : ""}` })
+    if (n.received_at && n.status === "delivered") events.push({ ...ref, at: n.received_at, type: "note_received", text: `Nota de entrega ${n.number} recibida por ${n.received_by}${n.scope === "partial" ? " · entrega parcial" : ""}` })
+  }
   for (const o of webOrders) events.push({ kind: "web_order", id: o.id, number: `#${o.display_id}`, at: o.created_at, type: "web_request", text: `Solicitud desde la web #${o.display_id} · ${o.items.length} producto${o.items.length === 1 ? "" : "s"}` })
   for (const e of events) e.at = iso(e.at)
   events.sort((a, b) => b.at.localeCompare(a.at))
@@ -150,12 +166,15 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
       work_orders: workOrders.length, work_open: open.length, work_overdue: overdue.length,
       delivered: delivered.length, on_time: onTime.length, on_time_pct: withDue.length ? Math.round((onTime.length / withDue.length) * 100) : null,
       web_orders: webOrders.length,
+      delivery_notes: liveNotes.length, notes_received: liveNotes.filter((n) => n.status === "delivered").length, notes_pending: liveNotes.filter((n) => n.status === "draft").length,
+      units_delivered: Math.round(liveNotes.filter((n) => n.status === "delivered").reduce((t, n) => t + n.units, 0) * 1000) / 1000,
       first_activity: dates[0] || customer.created_at, last_activity: dates[dates.length - 1] || null,
     },
     series,
     quotes: quotes.map((q) => ({ id: q.id, number: q.number, store: q.store, status: q.effective_status, issue_date: q.issue_date, valid_until: q.valid_until, approved_at: q.approved_at, total: q.total, lines: (q.lines || []).length, title: ((q.lines || []) as QuoteLine[]).map((l) => l.title).filter(Boolean).slice(0, 2).join(" · "), work_orders: workOrders.filter((o) => o.quote_id === q.id).length, view_count: q.view_count })),
     work_orders: workRows,
     web_orders: webOrders,
+    delivery_notes: deliveryNotes.map((n) => ({ id: n.id, number: n.number, company: n.company, status: n.status, scope: n.scope, delivery_date: n.delivery_date, received_at: n.received_at, received_by: n.received_by, place: n.place, units: n.units, lines: n.lines.length, title: n.lines.map((l: Loose) => l.description).slice(0, 2).join(" · "), quote_id: n.quote_id, quote_number: n.quote_number, work_order_id: n.work_order_id, work_order_number: n.work_order_number, signed: !!n.signed_url })),
     products: productRows,
     activity: events.slice(0, 60),
   })

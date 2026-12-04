@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "react-router-dom"
 import ActivityDrawer from "../../../components/activity-drawer"
 import WorkMaterials from "../../../components/work-materials"
 import WorkPhotos, { PhotoUpload } from "../../../components/work-photos"
+import WorkDeliveryNotes from "../../../components/work-delivery-notes"
 import WorkOrderForm, { ResourceSelect } from "../../../components/work-order-form"
 import { companyColor, companyLabel } from "../../../lib/companies"
 import {
@@ -238,6 +239,8 @@ const WorkOrderPage = () => {
             )}
           </Container>
 
+          <WorkDeliveryNotes order={order} />
+
           {/* Delivery */}
           {released && (
             <Container className="flex flex-col gap-3">
@@ -256,7 +259,7 @@ const WorkOrderPage = () => {
                     <PhotoUpload order={order} kind="delivery" onChange={setOrder} label="Foto" />
                   </div>
                   <Button size="small" onClick={() => changeStage("delivered")} isLoading={busy} disabled={!deliveryNote.trim() && !deliveryPhotos}>Registrar entrega</Button>
-                  <Text size="xsmall" className="text-ui-fg-subtle">Se registra con quién la recibió o con una foto de la entrega.</Text>
+                  <Text size="xsmall" className="text-ui-fg-subtle">Se registra con quién la recibió o con una foto. Si hace la nota de entrega, al registrar su recepción la orden pasa sola a «Entregado».</Text>
                 </>
               )}
             </Container>

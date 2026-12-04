@@ -93,8 +93,8 @@ const Chip = ({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 
 /* ─── Activity ──────────────────────────────────────────────────────────────── */
 
-const DOT: Record<string, string> = { quote_approved: "bg-ui-tag-green-icon", quote_rejected: "bg-ui-tag-red-icon", work_delivered: "bg-ui-tag-green-icon", quote_changes: "bg-ui-tag-orange-icon", web_request: "bg-ui-tag-purple-icon" }
-const hrefOf = (e: CustomerReport["activity"][number]) => (e.kind === "quote" ? `/cotizaciones/${e.id}` : e.kind === "work_order" ? `/taller/${e.id}` : `/orders/${e.id}`)
+const DOT: Record<string, string> = { note_received: "bg-ui-tag-green-icon", note_created: "bg-ui-tag-blue-icon", quote_approved: "bg-ui-tag-green-icon", quote_rejected: "bg-ui-tag-red-icon", work_delivered: "bg-ui-tag-green-icon", quote_changes: "bg-ui-tag-orange-icon", web_request: "bg-ui-tag-purple-icon" }
+const hrefOf = (e: CustomerReport["activity"][number]) => (e.kind === "quote" ? `/cotizaciones/${e.id}` : e.kind === "work_order" ? `/taller/${e.id}` : e.kind === "delivery_note" ? `/entregas/${e.id}` : `/orders/${e.id}`)
 
 export function ActivityList({ r, limit }: { r: CustomerReport; limit?: number }) {
   const items = limit ? r.activity.slice(0, limit) : r.activity
@@ -179,6 +179,43 @@ export function WorkTab({ r }: { r: CustomerReport }) {
             <td className={td}>{o.punctuality ? <Badge size="2xsmall" color={PUNCT[o.punctuality].color}>{PUNCT[o.punctuality].label}{o.late_days ? ` · ${o.late_days} d` : ""}</Badge> : <span className="text-ui-fg-muted">—</span>}</td>
           </tr>
         ))}
+      </Table>
+    </div>
+  )
+}
+
+/* ─── Delivery notes ────────────────────────────────────────────────────────── */
+
+const NOTE_STATUS = { draft: { label: "Por entregar", color: "orange" as const }, delivered: { label: "Recibida", color: "green" as const }, cancelled: { label: "Anulada", color: "red" as const } }
+
+export function NotesTab({ r, name }: { r: CustomerReport; name: string }) {
+  const [filter, setFilter] = useState<"all" | "draft" | "delivered" | "cancelled">("all")
+  const shown = filter === "all" ? r.delivery_notes : r.delivery_notes.filter((n) => n.status === filter)
+  const count = (s: "draft" | "delivered" | "cancelled") => r.delivery_notes.filter((n) => n.status === s).length
+  if (!r.delivery_notes.length) return <Empty>Este cliente no tiene notas de entrega. Se crean desde la orden del Taller.</Empty>
+  const units = shown.filter((n) => n.status !== "cancelled").reduce((t, n) => t + n.units, 0)
+  const exportCsv = () => downloadCsv(`notas-de-entrega-${name}.csv`, ["Nota", "Fecha", "Estado", "Alcance", "Orden de taller", "Cotización", "Productos", "Unidades", "Recibido por", "Lugar"], shown.map((n) => [n.number, fmtD(n.delivery_date), NOTE_STATUS[n.status].label, n.scope === "partial" ? "Parcial" : "Completa", n.work_order_number, n.quote_number, n.title, n.units, n.received_by, n.place]))
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1">
+          <Chip on={filter === "all"} onClick={() => setFilter("all")}>Todas ({r.delivery_notes.length})</Chip>
+          {(["draft", "delivered", "cancelled"] as const).filter((s) => count(s)).map((s) => <Chip key={s} on={filter === s} onClick={() => setFilter(s)}>{NOTE_STATUS[s].label} ({count(s)})</Chip>)}
+        </div>
+        <Button size="small" variant="secondary" type="button" onClick={exportCsv}>Exportar CSV</Button>
+      </div>
+      <Table head={<><th className={th}>Nota</th><th className={th}>Fecha</th><th className={th}>Productos</th><th className={th}>Origen</th><th className={`${th} text-right`}>Unidades</th><th className={th}>Recepción</th></>}>
+        {shown.map((n) => (
+          <tr key={n.id} className="hover:bg-ui-bg-base-hover">
+            <td className={td}><Link to={`/entregas/${n.id}`} className="font-medium text-ui-fg-interactive hover:underline">{n.number}</Link><div className="mt-0.5 flex gap-1"><Badge size="2xsmall" color={NOTE_STATUS[n.status].color}>{NOTE_STATUS[n.status].label}</Badge>{n.status !== "cancelled" && n.scope === "partial" && <Badge size="2xsmall" color="orange">Parcial</Badge>}</div></td>
+            <td className={`${td} whitespace-nowrap`}>{fmtD(n.delivery_date)}</td>
+            <td className={td}><div className="max-w-sm truncate">{n.title || "—"}</div>{n.place && <div className="max-w-sm truncate text-xs text-ui-fg-muted">{n.place}</div>}</td>
+            <td className={`${td} text-xs`}>{n.work_order_id ? <Link to={`/taller/${n.work_order_id}`} className="hover:underline">{n.work_order_number}</Link> : "—"}{n.quote_id && <div><Link to={`/cotizaciones/${n.quote_id}`} className="text-ui-fg-muted hover:underline">Cot. {n.quote_number}</Link></div>}</td>
+            <td className={`${td} text-right tabular-nums`}>{n.units}</td>
+            <td className={td}>{n.status === "delivered" ? <><div>{n.received_by}</div><div className="text-xs text-ui-fg-muted">{fmtD(n.received_at, true)}{n.signed ? " · firmada" : ""}</div></> : <span className="text-ui-fg-muted">—</span>}</td>
+          </tr>
+        ))}
+        <tr className="bg-ui-bg-subtle"><td className={td} colSpan={4}><Text size="xsmall" className="text-ui-fg-subtle">{shown.length} nota{shown.length === 1 ? "" : "s"}</Text></td><td className={`${td} text-right font-medium tabular-nums`}>{units}</td><td className={td} /></tr>
       </Table>
     </div>
   )

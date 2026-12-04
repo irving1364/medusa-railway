@@ -8,14 +8,16 @@ export interface CustomerReport {
     quotes: number; drafts: number; issued: number; approved: number; rejected: number; pending: number; expired: number
     quoted_total: number; approved_total: number; pending_total: number; win_rate: number | null; avg_approved: number | null
     work_orders: number; work_open: number; work_overdue: number; delivered: number; on_time: number; on_time_pct: number | null
-    web_orders: number; first_activity: string | null; last_activity: string | null
+    web_orders: number; delivery_notes: number; notes_received: number; notes_pending: number; units_delivered: number
+    first_activity: string | null; last_activity: string | null
   }
   series: { month: string; quoted: number; approved: number; quotes: number }[]
   quotes: { id: string; number: string; store: string; status: EffectiveStatus; issue_date: string; valid_until: string | null; approved_at: string | null; total: number; lines: number; title: string; work_orders: number; view_count: number }[]
   work_orders: { id: string; number: string; title: string; type: WorkType; stage: WorkStage; company: string; quantity: number; quote_id: string | null; quote_number: string | null; due_date: string | null; original_due_date: string | null; delivered_at: string | null; created_at: string; blocked: boolean; punctuality: "on_time" | "late" | "overdue" | null; late_days: number | null }[]
   web_orders: { id: string; display_id: number; status: string; created_at: string; message: string | null; items: { title: string; variant: string | null; quantity: number; finishes: string | null }[] }[]
+  delivery_notes: { id: string; number: string; company: string; status: "draft" | "delivered" | "cancelled"; scope: "complete" | "partial"; delivery_date: string; received_at: string | null; received_by: string | null; place: string | null; units: number; lines: number; title: string; quote_id: string | null; quote_number: string | null; work_order_id: string | null; work_order_number: string | null; signed: boolean }[]
   products: { name: string; ref: string | null; times: number; quoted_qty: number; approved_qty: number; approved_amount: number; last_price: number | null }[]
-  activity: { kind: "quote" | "work_order" | "web_order"; id: string; number: string; at: string; type: string; text: string; amount?: number }[]
+  activity: { kind: "quote" | "work_order" | "web_order" | "delivery_note"; id: string; number: string; at: string; type: string; text: string; amount?: number }[]
 }
 
 export const getCustomerReport = (id: string) => sdk.client.fetch<CustomerReport>(`/admin/customers/${id}/report`)
