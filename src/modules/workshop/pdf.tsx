@@ -1,4 +1,5 @@
 import React from "react"
+import { montserrat, withPdfLogo } from "../../lib/pdf-assets"
 
 type Loose = Record<string, any>
 type PdfLib = typeof import("@react-pdf/renderer", { with: { "resolution-mode": "import" } })
@@ -7,9 +8,9 @@ let libPromise: Promise<PdfLib> | null = null
 const loadLib = () => (libPromise ||= import("@react-pdf/renderer").then((lib) => { registerFonts(lib); return lib }))
 const registerFonts = ({ Font }: PdfLib) => {
   Font.register({ family: "Montserrat", fonts: [
-    { src: "https://cdn.jsdelivr.net/fontsource/fonts/montserrat@latest/latin-400-normal.ttf", fontWeight: 400 },
-    { src: "https://cdn.jsdelivr.net/fontsource/fonts/montserrat@latest/latin-400-italic.ttf", fontWeight: 400, fontStyle: "italic" },
-    { src: "https://cdn.jsdelivr.net/fontsource/fonts/montserrat@latest/latin-600-normal.ttf", fontWeight: 600 },
+    { src: montserrat("latin-400-normal"), fontWeight: 400 },
+    { src: montserrat("latin-400-italic"), fontWeight: 400, fontStyle: "italic" },
+    { src: montserrat("latin-600-normal"), fontWeight: 600 },
   ] })
   Font.registerHyphenationCallback((word) => [word])
 }
@@ -287,11 +288,11 @@ const build = (lib: PdfLib, accent: string) => {
 export const renderWorkOrderPdf = async (order: Loose, identity: Loose, people: Map<string, string>): Promise<Buffer> => {
   const lib = await loadLib()
   const { WorkOrderDocument } = build(lib, accentOf(identity))
-  return lib.renderToBuffer(<WorkOrderDocument order={order} identity={identity} people={people} />)
+  return lib.renderToBuffer(<WorkOrderDocument order={order} identity={await withPdfLogo(identity)} people={people} />)
 }
 
 export const renderWeekPdf = async (from: string, data: Loose, identity: Loose, companyLabel: string): Promise<Buffer> => {
   const lib = await loadLib()
   const { WeekDocument } = build(lib, accentOf(identity))
-  return lib.renderToBuffer(<WeekDocument from={from} data={data} identity={identity} companyLabel={companyLabel} />)
+  return lib.renderToBuffer(<WeekDocument from={from} data={data} identity={await withPdfLogo(identity)} companyLabel={companyLabel} />)
 }

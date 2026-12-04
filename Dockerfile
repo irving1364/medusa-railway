@@ -26,6 +26,8 @@ RUN apk add --no-cache tini libc6-compat curl
 
 COPY --from=builder /app/.medusa/server /app/.medusa/server
 COPY start.sh /app/start.sh
+# Fonts for the PDFs, read from disk (src/lib/pdf-assets.ts)
+COPY pdf-fonts /app/pdf-fonts
 
 RUN chmod +x /app/start.sh \
     && mkdir -p /app/.medusa/server/static

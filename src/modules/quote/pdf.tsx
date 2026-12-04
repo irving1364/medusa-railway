@@ -1,4 +1,5 @@
 import React from "react"
+import { montserrat, withPdfLogo } from "../../lib/pdf-assets"
 import { lineAmount, type QuoteLine } from "./service"
 
 type Loose = Record<string, any>
@@ -12,9 +13,9 @@ const loadLib = () => (libPromise ||= import("@react-pdf/renderer").then((lib) =
 const registerFonts = ({ Font }: PdfLib) => { Font.register({
   family: "Montserrat",
   fonts: [
-    { src: "https://cdn.jsdelivr.net/fontsource/fonts/montserrat@latest/latin-400-normal.ttf", fontWeight: 400 },
-    { src: "https://cdn.jsdelivr.net/fontsource/fonts/montserrat@latest/latin-400-italic.ttf", fontWeight: 400, fontStyle: "italic" },
-    { src: "https://cdn.jsdelivr.net/fontsource/fonts/montserrat@latest/latin-600-normal.ttf", fontWeight: 600 },
+    { src: montserrat("latin-400-normal"), fontWeight: 400 },
+    { src: montserrat("latin-400-italic"), fontWeight: 400, fontStyle: "italic" },
+    { src: montserrat("latin-600-normal"), fontWeight: 600 },
   ],
 }); Font.registerHyphenationCallback((word) => [word]) }
 
@@ -216,5 +217,5 @@ const build = (lib: PdfLib, accent: string) => {
 export const renderQuotePdf = async (quote: Loose, profile: Loose): Promise<Buffer> => {
   const lib = await loadLib()
   const QuoteDocument = build(lib, accentOf(profile))
-  return lib.renderToBuffer(<QuoteDocument quote={quote} profile={profile} />)
+  return lib.renderToBuffer(<QuoteDocument quote={quote} profile={await withPdfLogo(profile)} />)
 }

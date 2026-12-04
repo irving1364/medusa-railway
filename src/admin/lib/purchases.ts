@@ -90,6 +90,8 @@ export const updateOrder = (id: string, body: Partial<ReturnType<typeof toBody>>
 export const deleteOrder = (id: string) => api<{ id: string }>(`/admin/purchase-orders/${id}`, { method: "DELETE" })
 export const setOrderStatus = (id: string, status: "draft" | "sent" | "confirmed" | "cancelled", note?: string) => api<{ order: PurchaseOrder }>(`/admin/purchase-orders/${id}/status`, { method: "POST", body: { status, note: note || null } })
 export const sendOrder = (id: string, body: { to: string[]; cc?: string[]; subject: string; message: string }) => api<{ order: PurchaseOrder; pdf_url: string | null }>(`/admin/purchase-orders/${id}/send`, { method: "POST", body })
+/** Renumbers the order ("26" or "P00026"); the counter moves past it when needed. */
+export const renumberOrder = (id: string, number: string) => api<{ order: PurchaseOrder; next_number: number }>(`/admin/purchase-orders/${id}/number`, { method: "POST", body: { number } })
 export const duplicateOrder = (id: string) => api<{ order: PurchaseOrder }>(`/admin/purchase-orders/${id}/duplicate`, { method: "POST" })
 export const addReceipt = (id: string, body: { received_at?: string; reference?: string | null; note?: string | null; lines: { line_id: string; quantity: number }[] }) => api<{ order: PurchaseOrder; receipt: Receipt }>(`/admin/purchase-orders/${id}/receipts`, { method: "POST", body })
 export const addPayment = (id: string, body: { paid_at?: string; amount: number; method?: string | null; reference?: string | null; note?: string | null }) => api<{ order: PurchaseOrder; payment: Payment }>(`/admin/purchase-orders/${id}/payments`, { method: "POST", body })

@@ -13,7 +13,7 @@ interface Props {
   onSend: () => void
 }
 
-const ACTION_LABEL: Record<string, string> = { created: "Creada", updated: "Editada", sent: "Enviada por correo", "status:sent": "Marcada como enviada", "status:confirmed": "Confirmada por el proveedor", "status:cancelled": "Cancelada", "status:draft": "Reabierta como borrador", receipt: "Recepción de mercancía", payment: "Abono registrado", payment_removed: "Abono eliminado" }
+const ACTION_LABEL: Record<string, string> = { created: "Creada", updated: "Editada", sent: "Enviada por correo", "status:sent": "Marcada como enviada", "status:confirmed": "Confirmada por el proveedor", "status:cancelled": "Cancelada", "status:draft": "Reabierta como borrador", receipt: "Recepción de mercancía", payment: "Abono registrado", payment_removed: "Abono eliminado", renumbered: "Número cambiado" }
 
 /** Status, receipts, payments and history of a purchase order. */
 export default function PurchaseStatusCard({ order, receipts, payments, events, dirty, onChanged, onReload, onSend }: Props) {

@@ -56,6 +56,7 @@ export const PurchaseOrderSchema = z.object({
 export const CreatePurchaseOrderSchema = PurchaseOrderSchema
 export const UpdatePurchaseOrderSchema = PurchaseOrderSchema.partial()
 
+export const RenumberSchema = z.object({ number: z.string().trim().min(1).max(20) })
 export const PurchaseStatusSchema = z.object({ status: z.enum(["draft", "sent", "confirmed", "cancelled"]), note: optText(1000) })
 export const SendPurchaseSchema = z.object({ to: z.array(z.string().email()).min(1).max(10), cc: z.array(z.string().email()).max(10).optional(), subject: z.string().trim().min(1).max(200), message: z.string().max(6000) })
 export const ReceiptSchema = z.object({

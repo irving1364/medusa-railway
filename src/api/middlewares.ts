@@ -10,7 +10,7 @@ import { z } from "zod"
 const QuoteResponseSchema = z.object({ action: z.enum(["accept", "changes", "reject"]), name: z.string().trim().min(2).max(120), comment: z.string().max(2000).nullable().optional() })
 import { CreateMailAccountSchema, UpdateMailAccountSchema, TestMailAccountSchema, OutgoingSchema, FlagsSchema, MoveSchema } from "./admin/mail/validators"
 import { CreateWorkOrderSchema, UpdateWorkOrderSchema, WorkStageSchema, CreateActivitySchema, UpdateActivitySchema, ResourceSchema, UpdateResourceSchema, CreateMaterialLineSchema, UpdateMaterialLineSchema, ConsumeSchema, AddPhotosSchema, UpdatePhotoSchema } from "./admin/workshop/validators"
-import { SupplierSchema, UpdateSupplierSchema, ItemSchema, UpdateItemSchema, CreatePurchaseOrderSchema, UpdatePurchaseOrderSchema, PurchaseStatusSchema, SendPurchaseSchema, ReceiptSchema, PaymentSchema, PurchaseProfileSchema, StockAdjustSchema } from "./admin/purchases/validators"
+import { SupplierSchema, UpdateSupplierSchema, ItemSchema, UpdateItemSchema, CreatePurchaseOrderSchema, UpdatePurchaseOrderSchema, PurchaseStatusSchema, SendPurchaseSchema, ReceiptSchema, PaymentSchema, PurchaseProfileSchema, StockAdjustSchema, RenumberSchema } from "./admin/purchases/validators"
 
 // Files stay in memory (same approach as the core /admin/uploads route) and are handed to the file module as base64.
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 30 } })
@@ -40,6 +40,7 @@ export default defineMiddlewares({
     { matcher: "/admin/purchase-orders", method: "POST", middlewares: [validateAndTransformBody(CreatePurchaseOrderSchema)] },
     { matcher: "/admin/purchase-orders/:id", method: "POST", middlewares: [validateAndTransformBody(UpdatePurchaseOrderSchema)] },
     { matcher: "/admin/purchase-orders/:id/status", method: "POST", middlewares: [validateAndTransformBody(PurchaseStatusSchema)] },
+    { matcher: "/admin/purchase-orders/:id/number", method: "POST", middlewares: [validateAndTransformBody(RenumberSchema)] },
     { matcher: "/admin/purchase-orders/:id/send", method: "POST", middlewares: [validateAndTransformBody(SendPurchaseSchema)] },
     { matcher: "/admin/purchase-orders/:id/receipts", method: "POST", middlewares: [validateAndTransformBody(ReceiptSchema)] },
     { matcher: "/admin/purchase-orders/:id/payments", method: "POST", middlewares: [validateAndTransformBody(PaymentSchema)] },
