@@ -1,7 +1,7 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 import { AFTER_RELEASE, checklistComplete, type WorkStage } from "../../../../../modules/workshop/service"
-import { ORDER_FIELDS, clean, loadOrder, logEvent, workshopService, type Loose } from "../../helpers"
+import { ORDER_FIELDS, approvedQuote, clean, loadOrder, logEvent, workshopService, type Loose } from "../../helpers"
 
 const MATERIALS: Loose = { pending: "Pendientes", partial: "Parciales", complete: "Completos" }
 
@@ -29,6 +29,14 @@ export async function POST(req: AuthenticatedMedusaRequest<Loose>, res: MedusaRe
 
   const notes: string[] = []
   if (notesDue) notes.push(notesDue)
+  // The quote is the origin of the order: it can be changed for another approved one, never removed.
+  if ("quote_id" in body || "quote_number" in body) {
+    delete patch.quote_number
+    const next = body.quote_id || null
+    if (!("quote_id" in body) || next === (current.quote_id || null)) delete patch.quote_id
+    else if (!next) throw new MedusaError(MedusaError.Types.NOT_ALLOWED, `La orden nace de la cotización ${current.quote_number}. Se puede cambiar por otra aprobada, pero no quitar.`)
+    else { const quote = await approvedQuote(req, next); patch.quote_number = quote.number; notes.push(`Cotización: ${quote.number}`) }
+  }
   if ("blocked" in body && body.blocked !== current.blocked) {
     patch.blocked = !!body.blocked
     patch.blocked_since = body.blocked ? new Date() : null

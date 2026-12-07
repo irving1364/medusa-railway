@@ -2,12 +2,23 @@ import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http"
 import { COMPANY_MODULE } from "../../../modules/company"
 import { WORKSHOP_MODULE } from "../../../modules/workshop"
 import type WorkshopModuleService from "../../../modules/workshop/service"
+import { MedusaError } from "@medusajs/framework/utils"
 import { actorEmail, purchaseService } from "../purchases/helpers"
+import { quoteService } from "../quotes/helpers"
 
 export type Loose = Record<string, any>
 export { actorEmail }
 
 export const workshopService = (req: { scope: any }) => req.scope.resolve(WORKSHOP_MODULE) as WorkshopModuleService
+
+/** Every work order is born from an approved quote: returns it or explains why not. */
+export async function approvedQuote(req: { scope: any }, id: unknown) {
+  if (!id || typeof id !== "string") throw new MedusaError(MedusaError.Types.INVALID_DATA, "Toda orden de taller nace de una cotización aprobada. Seleccione la cotización.")
+  const [quote] = await quoteService(req).listQuotes({ id }, { take: 1 })
+  if (!quote) throw new MedusaError(MedusaError.Types.INVALID_DATA, "La cotización seleccionada no existe.")
+  if (quote.status !== "approved") throw new MedusaError(MedusaError.Types.INVALID_DATA, `La cotización ${quote.number} no está aprobada. Solo una cotización aprobada puede pasar al taller.`)
+  return quote as Loose
+}
 
 const num = (v: unknown, fallback = 0) => { const n = Number(v); return Number.isFinite(n) ? n : fallback }
 

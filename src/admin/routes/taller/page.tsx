@@ -333,6 +333,7 @@ const WorkshopPage = () => {
   const [busy, setBusy] = useState(false)
   const startNew = () => { setDraft(emptyOrder(defaultCompanyCode(selection))); setActs(ACTIVITY_TEMPLATES.fabrication.map((a) => ({ ...a, date: null, resource_id: null }))); setOpen(true) }
   const create = async () => {
+    if (!draft.quote_id) { toast.error("Seleccione la cotización aprobada de la que nace la orden"); return }
     if (!draft.title.trim()) { toast.error("Escriba el nombre del trabajo"); return }
     const clean = acts.filter((a) => a.name.trim()).map((a) => ({ ...a, name: a.name.trim(), hours: Math.max(0.25, Number(a.hours) || 1) }))
     setBusy(true)

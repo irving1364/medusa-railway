@@ -3,7 +3,7 @@ import { Badge, Button, IconButton, Input, Label, Select, Text, Textarea } from 
 import { Trash } from "@medusajs/icons"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { customerName } from "../lib/customers"
-import { searchCustomers } from "../lib/quotes"
+import { listQuotes, searchCustomers, type Quote } from "../lib/quotes"
 import { COMPANY_LABEL } from "../lib/companies"
 import { ACTIVITY_TEMPLATES, MATERIALS_LABEL, PRIORITY_LABEL, TYPE_LABEL, type ActivityInput, type Materials, type OrderInput, type Priority, type Resource, type WorkType } from "../lib/workshop"
 
@@ -16,6 +16,50 @@ export const Field = ({ label, hint, required, children }: { label: string; hint
 )
 
 const NONE = "__none"
+
+const money = (n: number) => `$ ${new Intl.NumberFormat("es-PA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0)}`
+
+/**
+ * Approved quote the order is born from. Picking one fills client and company.
+ * Once the order exists with a quote, it is shown read-only (the server only allows swapping it for another approved one).
+ */
+export function QuoteField({ quoteId, quoteNumber, locked, onPick }: { quoteId: string; quoteNumber: string; locked?: boolean; onPick: (q: Quote) => void }) {
+  const [results, setResults] = useState<Quote[]>([])
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState("")
+  const [loading, setLoading] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    setLoading(true)
+    const t = setTimeout(() => listQuotes({ status: "approved", q: q.trim() || undefined, limit: 15 }).then(({ quotes }) => setResults(quotes)).catch(() => setResults([])).finally(() => setLoading(false)), 250)
+    return () => clearTimeout(t)
+  }, [q, open])
+  useEffect(() => {
+    const close = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener("mousedown", close)
+    return () => document.removeEventListener("mousedown", close)
+  }, [])
+  if (locked) return <Field label="Cotización de origen" hint="La orden nace de esta cotización."><Input value={quoteNumber} disabled /></Field>
+  return (
+    <div ref={box} className="relative">
+      <Field label="Cotización aprobada" required hint={quoteId ? undefined : "Toda orden de taller nace de una cotización aprobada."}>
+        <Input placeholder="Buscar por número o cliente" value={open ? q : quoteNumber} onChange={(e) => setQ(e.target.value)} onFocus={() => { setQ(""); setOpen(true) }} />
+      </Field>
+      {open && (
+        <ul className="absolute top-full z-30 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-ui-border-base bg-ui-bg-base shadow-elevation-flyout">
+          {results.map((r) => (
+            <li key={r.id}><button type="button" className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-ui-bg-subtle" onClick={() => { onPick(r); setOpen(false) }}>
+              <span className="min-w-0"><span className="font-medium">{r.number}</span> <span className="text-ui-fg-subtle">{r.customer_company || r.customer_name}</span></span>
+              <span className="shrink-0 tabular-nums text-ui-fg-subtle">{money(r.total)}</span>
+            </button></li>
+          ))}
+          {!results.length && <li className="px-3 py-2 text-sm text-ui-fg-subtle">{loading ? "Buscando…" : "No hay cotizaciones aprobadas con ese dato."}</li>}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 /** Client name with an optional link to a registered customer (Clientes). Typing a new name keeps it as free text. */
 export function CustomerField({ name, customerId, onChange }: { name: string; customerId: string; onChange: (name: string, customerId: string) => void }) {
@@ -103,7 +147,7 @@ export default function WorkOrderForm({ value, onChange, resources, creating, ac
         </Field>
         <div className="md:col-span-2"><Field label="Trabajo" required><Input placeholder="Ej. Mesa de Mayo con base en U" {...text("title")} /></Field></div>
         <CustomerField name={value.client_name} customerId={value.customer_id} onChange={(client_name, customer_id) => onChange({ ...value, client_name, customer_id })} />
-        <Field label="Cotización (opcional)"><Input placeholder="Ej. K00042" {...text("quote_number")} /></Field>
+        <QuoteField quoteId={value.quote_id} quoteNumber={value.quote_number} locked={!creating && !!value.quote_id} onPick={(q) => onChange({ ...value, quote_id: q.id, quote_number: q.number, company: q.store, client_name: q.customer_company || q.customer_name || value.client_name, customer_id: q.customer_id || "" })} />
         <Field label="Cantidad"><Input type="number" min={1} value={value.quantity} onChange={(e) => set("quantity", Math.max(1, Number(e.target.value) || 1))} /></Field>
         <Field label="Prioridad"><Choice<Priority> value={value.priority} onChange={(v) => set("priority", v)} options={PRIORITY_LABEL} /></Field>
         <Field label="Entrega comprometida" hint="La fecha prometida al cliente."><Input type="date" {...text("due_date")} /></Field>

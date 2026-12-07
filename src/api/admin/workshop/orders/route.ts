@@ -1,6 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { OPEN_STAGES, checklistFor, type WorkType } from "../../../../modules/workshop/service"
-import { ACTIVITY_FIELDS, ORDER_FIELDS, clean, loadOrder, logEvent, serializeOrder, workshopService, type Loose } from "../helpers"
+import { ACTIVITY_FIELDS, ORDER_FIELDS, approvedQuote, clean, loadOrder, logEvent, serializeOrder, workshopService, type Loose } from "../helpers"
 
 /** GET /admin/workshop/orders?company=&stage=open|<stage>&type=&blocked=1&quote_id=&customer_id=&q=&limit= */
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
@@ -38,7 +38,11 @@ export async function POST(req: AuthenticatedMedusaRequest<Loose>, res: MedusaRe
   const service = workshopService(req)
   const body = req.validatedBody
   const type = body.type as WorkType
+  const quote = await approvedQuote(req, body.quote_id)
   const row: Loose = { ...clean(body, ORDER_FIELDS), number: await service.nextNumber(type), stage: "preparation" }
+  row.quote_number = quote.number
+  if (!row.client_name) row.client_name = quote.customer_company || quote.customer_name || null
+  if (!row.customer_id && quote.customer_id) row.customer_id = quote.customer_id
   row.checklist = Array.isArray(body.checklist) && body.checklist.length ? body.checklist : checklistFor(type)
   if (row.due_date) row.original_due_date = row.due_date
   if (body.blocked) { row.blocked = true; row.blocker = body.blocker || null; row.blocked_since = new Date() }
