@@ -1,4 +1,5 @@
 import { Badge, Button, Container, Heading, Input, Label, Select, Switch, Text, Textarea } from "@medusajs/ui"
+import LeadTimeSelect, { LEAD_TIME_TITLE } from "./lead-time-select"
 import { ArrowPath, Plus, Trash } from "@medusajs/icons"
 import { useMemo } from "react"
 import {
@@ -325,8 +326,8 @@ export default function WebProductForm({ value, onChange, categories, materials,
                 )}
               </div>
             </div>
-            <Field label="Tiempo estimado de fabricación" hint="Se muestra en la web debajo de la medida. Vacío = no se muestra.">
-              <Input placeholder="10–15 días hábiles" value={value.leadTime} onChange={(e) => onChange({ ...value, leadTime: e.target.value })} />
+            <Field label={LEAD_TIME_TITLE} hint="Se muestra en la web y se precarga en la cotización al agregar el producto.">
+              <LeadTimeSelect value={value.leadTime} onChange={(leadTime) => onChange({ ...value, leadTime })} />
             </Field>
             <div className="rounded-md bg-ui-bg-subtle px-3 py-2">
               <Text size="xsmall" className="text-ui-fg-subtle">

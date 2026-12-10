@@ -228,7 +228,7 @@ export const lineFromProduct = (p: HttpTypes.AdminProduct, v: HttpTypes.AdminPro
   return newLine({ ref: v?.sku || null, title: p.title + (v && v.title && !/^(est[aá]ndar|default)/i.test(v.title) ? ` · ${v.title}` : ""), description, unit_price: Number(price) || 0, tax_rate: taxRate, product_id: p.id, variant_id: v?.id || null })
 }
 
-/** Lead time registered on the product (Productos web › Tiempo estimado de fabricación). */
+/** Lead time registered on the product (Productos web › Plazo estimado de fabricación). */
 export const productLeadTime = (p: HttpTypes.AdminProduct) => { const v = (p.metadata as Record<string, unknown> | null)?.lead_time; return typeof v === "string" ? v.trim() : "" }
 
 export const errorMessage = (e: unknown, fallback: string) => {
