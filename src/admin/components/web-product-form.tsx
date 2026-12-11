@@ -326,7 +326,7 @@ export default function WebProductForm({ value, onChange, categories, materials,
                 )}
               </div>
             </div>
-            <Field label={LEAD_TIME_TITLE} hint="Se muestra en la web y se precarga en la cotización al agregar el producto.">
+            <Field label={LEAD_TIME_TITLE} hint="En la web sale «Hasta N días hábiles, sujeto a confirmación de la programación de producción». Se precarga en la cotización al agregar el producto.">
               <LeadTimeSelect value={value.leadTime} onChange={(leadTime) => onChange({ ...value, leadTime })} />
             </Field>
             <div className="rounded-md bg-ui-bg-subtle px-3 py-2">

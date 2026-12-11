@@ -1,6 +1,7 @@
 import React from "react"
 import { montserrat, withPdfLogo } from "../../lib/pdf-assets"
 import { lineAmount, type QuoteLine } from "./service"
+import { leadTimePublic } from "./lead-time"
 
 type Loose = Record<string, any>
 type PdfLib = typeof import("@react-pdf/renderer", { with: { "resolution-mode": "import" } })
@@ -143,7 +144,7 @@ const build = (lib: PdfLib, accent: string) => {
                 <Line x1="12" y1="6" x2="12" y2="12" stroke={accent} strokeWidth={2.2} />
                 <Line x1="12" y1="12" x2="16" y2="14" stroke={accent} strokeWidth={2.2} />
               </Svg>
-              <View><Text style={s.infoLabel}>Plazo estimado de fabricación</Text><Text style={s.infoValue}>{q.lead_time}</Text></View>
+              <View><Text style={s.infoLabel}>Plazo estimado de fabricación</Text><Text style={s.infoValue}>{leadTimePublic(q.lead_time)}</Text></View>
             </View>
           ) : null}
         </View>

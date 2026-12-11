@@ -123,7 +123,7 @@ export default function QuoteForm({ value, onChange, profile, lockStore, disable
           <Field label="Vencimiento"><Input type="date" value={value.valid_until} onChange={(e) => set("valid_until", e.target.value)} disabled={disabled} /></Field>
           <Field label="Vendedor" hint="Vacío = nombre de la tienda."><Input placeholder="FABMETAL" {...text("salesperson")} /></Field>
           <div className="md:col-span-2">
-            <Field label={LEAD_TIME_TITLE} hint="Se precarga con el plazo del producto al agregarlo del catálogo. «Sin plazo» = no sale en el PDF.">
+            <Field label={LEAD_TIME_TITLE} hint="En el PDF, el correo y el enlace sale «Hasta N días hábiles, sujeto a confirmación de la programación de producción». Se precarga con el plazo del producto. «Sin plazo» = no sale.">
               <LeadTimeSelect value={value.lead_time} onChange={(v) => onChange({ ...value, lead_time: v, lead_time_type: "fabrication" })} disabled={disabled} />
             </Field>
           </div>
