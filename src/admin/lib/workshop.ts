@@ -10,7 +10,7 @@ export interface CheckItem { label: string; done: boolean }
 
 export interface Resource { id: string; name: string; role: string | null; weekly_capacity: number; daily_capacity: number; active: boolean; sort_order: number; deleted_at?: string | null }
 export interface Activity { id: string; order_id: string; name: string; date: string | null; resource_id: string | null; hours: number; actual_hours: number | null; status: ActivityStatus; sort_order: number; notes: string | null }
-export interface Material { id: string; order_id: string; item_id: string | null; item_ref: string | null; name: string; unit: string; required: number; consumed: number; remaining: number; stock: number | null; min_stock: number | null; last_price: number | null; shortfall: number; on_order?: number; on_order_numbers?: string[]; to_buy?: number; note: string | null }
+export interface Material { id: string; order_id: string; item_id: string | null; item_ref: string | null; name: string; unit: string; required: number; consumed: number; remaining: number; stock: number | null; min_stock: number | null; last_price: number | null; shortfall: number; received?: number | null; on_order?: number; on_order_numbers?: string[]; to_buy?: number; note: string | null }
 export interface LinkedPurchase { id: string; number: string; status: string; supplier_name: string; expected_date: string | null; total: number }
 export type PhotoKind = "progress" | "inspection" | "delivery" | "issue"
 export interface Photo { id: string; order_id: string; kind: PhotoKind; url: string; file_id: string | null; caption: string | null; width: number | null; height: number | null; actor_email: string | null; created_at: string }

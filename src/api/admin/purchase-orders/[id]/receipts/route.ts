@@ -2,7 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { MedusaError } from "@medusajs/framework/utils"
 import type { PurchaseLine } from "../../../../../modules/purchase/service"
 import { actorEmail, logEvent, purchaseService, serialize, type Loose } from "../../../purchases/helpers"
-import { resyncForItems } from "../../../workshop/helpers"
+import { resyncForItems, resyncForOrder } from "../../../workshop/helpers"
 
 const toDate = (v: unknown): Date => { if (!v) return new Date(); const s = String(v); const d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(`${s}T12:00:00Z`) : new Date(s); return Number.isNaN(d.getTime()) ? new Date() : d }
 
@@ -48,6 +48,8 @@ export async function POST(req: AuthenticatedMedusaRequest<{ received_at?: strin
     try { await service.moveStock({ item_id: line.item_id, quantity: a.quantity, reason: "receipt", ref_type: "purchase_order", ref_id: order.id, ref_label: order.number, note: reference || null, actor_email: actor }) } catch { /* item removed from the catalogue */ }
   }
   await resyncForItems(req, [...new Set(lines.filter((l) => l.item_id && applied.some((a) => a.line_id === l.id)).map((l) => l.item_id as string))])
+  const workOrderId = ((order.metadata || {}) as Loose).work_order_id
+  if (typeof workOrderId === "string" && lines.some((l) => !l.item_id && applied.some((a) => a.line_id === l.id))) await resyncForOrder(req, workOrderId)
   await logEvent(req, order.id, "receipt", note || reference || null, { lines: applied, status })
   res.status(201).json({ order: serialize(updated), receipt })
 }

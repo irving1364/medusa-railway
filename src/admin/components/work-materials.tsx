@@ -109,7 +109,7 @@ export default function WorkMaterials({ order, onChange }: { order: WorkOrder; o
                 <Table.Row key={m.id}>
                   <Table.Cell className="max-w-[280px]">
                     <Text size="small" weight="plus" className="truncate">{m.item_ref ? <span className="mr-1 font-mono text-[11px] text-ui-fg-muted">[{m.item_ref}]</span> : null}{m.name}</Text>
-                    {!m.item_id && <Text size="xsmall" className="text-ui-fg-muted">Fuera del catálogo: no mueve stock</Text>}
+                    {!m.item_id && <Text size="xsmall" className="text-ui-fg-muted">Fuera del catálogo: cuenta lo recibido en las compras de esta orden</Text>}
                   </Table.Cell>
                   <Table.Cell>
                     {editing?.id === m.id ? (
@@ -119,7 +119,7 @@ export default function WorkMaterials({ order, onChange }: { order: WorkOrder; o
                     )}
                   </Table.Cell>
                   <Table.Cell><span className={m.consumed >= m.required ? "text-ui-tag-green-text" : ""}>{fmtQty(m.consumed)}</span></Table.Cell>
-                  <Table.Cell>{m.stock === null ? <span className="text-ui-fg-muted">—</span> : <span className={m.stock < 0 ? "text-ui-fg-error" : m.min_stock !== null && m.stock <= m.min_stock ? "text-ui-tag-orange-text" : ""}>{fmtQty(m.stock)}</span>}</Table.Cell>
+                  <Table.Cell>{m.stock === null ? ((m.received || 0) > 0 ? <span title="Recibido en las compras de esta orden">{fmtQty(m.received || 0)} recibido</span> : <span className="text-ui-fg-muted">—</span>) : <span className={m.stock < 0 ? "text-ui-fg-error" : m.min_stock !== null && m.stock <= m.min_stock ? "text-ui-tag-orange-text" : ""}>{fmtQty(m.stock)}</span>}</Table.Cell>
                   <Table.Cell>{m.shortfall > 0 ? (
                     <div className="flex flex-col items-start gap-0.5">
                       {toBuyOf(m) > 0 ? <Badge size="2xsmall" color="red">{fmtQty(toBuyOf(m))} {unit(m)}</Badge> : <Badge size="2xsmall" color="orange">Pedido</Badge>}

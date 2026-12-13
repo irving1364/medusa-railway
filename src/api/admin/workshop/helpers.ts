@@ -26,13 +26,40 @@ export const serializeActivity = (a: Loose) => ({ ...a, hours: num(a.hours, 0), 
 export const serializeResource = (r: Loose): Loose => ({ ...r, weekly_capacity: num(r.weekly_capacity, 40), daily_capacity: num(r.daily_capacity, 9) })
 export const serializeOrder = (o: Loose) => ({ ...o, quantity: num(o.quantity, 1), checklist: Array.isArray(o.checklist) ? o.checklist : [] })
 
-/** Material line with the stock of its catalogue item: what is still needed and what has to be bought. */
-export const serializeMaterial = (m: Loose, item?: Loose | null): Loose => {
+/**
+ * Material line with the stock of its catalogue item: what is still needed and what has to be bought.
+ * A free-text line has no stock; what was received for it on this job's purchase orders (received) covers it
+ * until it is consumed.
+ */
+export const serializeMaterial = (m: Loose, item?: Loose | null, received: number | null = null): Loose => {
   const required = num(m.required, 0), consumed = num(m.consumed, 0)
   const remaining = Math.max(0, Math.round((required - consumed) * 1000) / 1000)
   const stock = item ? num(item.stock, 0) : null
-  const shortfall = remaining === 0 ? 0 : stock === null ? remaining : Math.max(0, Math.round((remaining - Math.max(0, stock)) * 1000) / 1000)
-  return { ...m, required, consumed, remaining, stock, min_stock: item?.min_stock === null || item?.min_stock === undefined ? null : num(item.min_stock), last_price: item?.last_price === null || item?.last_price === undefined ? null : num(item.last_price), item_ref: item?.ref || null, shortfall }
+  const freeOnHand = Math.max(0, (received || 0) - consumed)
+  const shortfall = remaining === 0 ? 0 : stock === null ? Math.max(0, Math.round((remaining - freeOnHand) * 1000) / 1000) : Math.max(0, Math.round((remaining - Math.max(0, stock)) * 1000) / 1000)
+  return { ...m, required, consumed, remaining, stock, received: m.item_id ? null : received || 0, min_stock: item?.min_stock === null || item?.min_stock === undefined ? null : num(item.min_stock), last_price: item?.last_price === null || item?.last_price === undefined ? null : num(item.last_price), item_ref: item?.ref || null, shortfall }
+}
+
+const freeKey = (name: unknown) => String(name || "").trim().toLowerCase()
+
+/** Quantities received for free-text lines on the purchase orders linked to each work order (by line name). */
+async function freeReceived(req: { scope: any }, orderIds: string[]): Promise<Map<string, Map<string, number>>> {
+  const out = new Map<string, Map<string, number>>()
+  const orders = await workshopService(req).listWorkOrders({ id: orderIds }, { select: ["id", "metadata"] })
+  const poToOrder = new Map<string, string>()
+  for (const o of orders) for (const p of ((((o.metadata || {}) as Loose).purchase_orders || []) as Loose[])) if (p?.id) poToOrder.set(p.id, o.id)
+  if (!poToOrder.size) return out
+  const pos = await purchaseService(req).listPurchaseOrders({ id: [...poToOrder.keys()] }, { select: ["id", "lines"] })
+  for (const po of pos as Loose[]) {
+    const orderId = poToOrder.get(po.id) as string
+    const byName = out.get(orderId) || new Map<string, number>()
+    for (const l of (po.lines || []) as Loose[]) {
+      if (l.item_id || !(num(l.received_qty) > 0)) continue
+      byName.set(freeKey(l.title), Math.round(((byName.get(freeKey(l.title)) || 0) + num(l.received_qty)) * 1000) / 1000)
+    }
+    out.set(orderId, byName)
+  }
+  return out
 }
 
 /** Material lines of one or more orders with their catalogue items (one query each). */
@@ -42,7 +69,17 @@ export async function loadMaterials(req: { scope: any }, orderIds: string[]) {
   const itemIds = [...new Set(lines.map((l) => l.item_id).filter(Boolean))] as string[]
   const items = itemIds.length ? await purchaseService(req).listPurchaseItems({ id: itemIds }, { withDeleted: true } as Loose) : []
   const byId = new Map(items.map((i) => [i.id, i as Loose]))
-  return lines.map((l) => serializeMaterial(l, l.item_id ? byId.get(l.item_id) : null))
+  const free = lines.some((l) => !l.item_id) ? await freeReceived(req, [...new Set(lines.filter((l) => !l.item_id).map((l) => l.order_id))]) : new Map()
+  // what was received is handed out to the free lines of the same name in order, so two lines never count it twice
+  const left = new Map<string, number>()
+  return lines.map((l) => {
+    if (l.item_id) return serializeMaterial(l, byId.get(l.item_id))
+    const k = `${l.order_id}|${freeKey(l.name)}`
+    const pool = left.has(k) ? (left.get(k) as number) : free.get(l.order_id)?.get(freeKey(l.name)) || 0
+    const mine = Math.min(pool, Math.max(num(l.required), num(l.consumed)))
+    left.set(k, Math.max(0, pool - mine))
+    return serializeMaterial(l, null, mine)
+  })
 }
 
 /**
@@ -128,6 +165,14 @@ export const ACTIVITY_FIELDS = ["name", "date", "resource_id", "hours", "actual_
 export const RESOURCE_FIELDS = ["name", "role", "weekly_capacity", "daily_capacity", "active", "sort_order"]
 
 /** Stock of these materials changed in Compras (receipt, count): refresh the materials state of the open orders that use them. */
+/** After goods for free-text lines arrive, the work order they were bought for refreshes its materials state. */
+export async function resyncForOrder(req: AuthenticatedMedusaRequest, orderId: string) {
+  try {
+    const open = await workshopService(req).listWorkOrders({ id: [orderId], stage: ["preparation", "scheduled", "in_progress", "inspection"] } as Loose, { select: ["id"] })
+    if (open.length) await syncMaterials(req, orderId)
+  } catch { /* the work order was deleted meanwhile */ }
+}
+
 export async function resyncForItems(req: AuthenticatedMedusaRequest, itemIds: string[]) {
   if (!itemIds.length) return
   try {
