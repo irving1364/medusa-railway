@@ -135,13 +135,14 @@ function LocalCard({ data }: { data: ServerOverview }) {
     ["Base de datos", size(l.database_mb)],
     ["Archivos subidos", size(l.uploads_mb)],
     ["Memoria del proceso", size(l.rss_mb)],
+    ...(l.container_limit_mb ? [["Memoria del contenedor", `${size(l.container_used_mb)} de ${size(l.container_limit_mb)}`] as [string, string]] : []),
     ["Encendido desde hace", uptime(l.uptime_s)],
     ["Node.js", l.node],
   ]
   return (
     <Container className="px-6 py-5">
       <Heading level="h3" className="mb-3">Medido por el propio servidor</Heading>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 md:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 md:grid-cols-6">
         {items.map(([k, v]) => (
           <div key={k}>
             <dt><Text size="xsmall" className="text-ui-fg-muted">{k}</Text></dt>
@@ -232,7 +233,7 @@ function NotConnected({ data }: { data: ServerOverview }) {
       </Text>
       {!data.token_configured ? (
         <ol className="ml-5 list-decimal text-ui-fg-subtle txt-small">
-          <li>En Railway: Account Settings → Tokens → crear un token para el workspace del proyecto.</li>
+          <li>En Railway (con la cuenta dueña del proyecto): Account Settings → Tokens → crear un token; en «Workspace» elegir «No workspace» (token de cuenta).</li>
           <li>En el servicio <b>medusa</b> → Variables, agregar <code>RAILWAY_API_TOKEN</code> con ese token.</li>
           <li>Railway reinicia el servidor y este panel se llena solo.</li>
         </ol>
@@ -275,7 +276,7 @@ const ServerPage = () => {
           <div className="flex items-center gap-x-2">
             <Heading>Servidor</Heading>
             {r.plan ? <Badge size="2xsmall" color="blue">Plan {r.plan === "HOBBY" ? "Hobby" : r.plan}</Badge> : null}
-            <Badge size="2xsmall" color={LEVEL[status.level].color}><LevelIcon level={status.level} /> {LEVEL[status.level].label}</Badge>
+            {r.connected ? <Badge size="2xsmall" color={LEVEL[status.level].color}><LevelIcon level={status.level} /> {LEVEL[status.level].label}</Badge> : <Badge size="2xsmall" color="grey">Sin datos de Railway</Badge>}
           </div>
           <Text size="small" className="mt-1 text-ui-fg-subtle">
             Consumo en Railway frente a lo que incluye el plan. Datos de {fmtDateTime(status.checked_at)}
