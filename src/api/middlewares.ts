@@ -7,6 +7,7 @@ import { CreateDeliverySchema, UpdateDeliverySchema, DeliverSchema, DeliveryStat
 import { CreateQuoteSchema, UpdateQuoteSchema, QuoteStatusSchema, SendQuoteSchema, ProfileSchema } from "./admin/quotes/validators"
 import { UpdateCompanySchema } from "./admin/companies/validators"
 import { z } from "zod"
+import { CreateDossierSchema, UpdateDossierSchema, CreateModuleSchema, UpdateModuleSchema, PieceSchema, UpdatePieceSchema, NoteSchema, UpdateNoteSchema, TemplateSchema, UpdateTemplateSchema } from "./admin/engineering/validators"
 
 const QuoteResponseSchema = z.object({ action: z.enum(["accept", "changes", "reject"]), name: z.string().trim().min(2).max(120), comment: z.string().max(2000).nullable().optional() })
 import { CreateMailAccountSchema, UpdateMailAccountSchema, TestMailAccountSchema, OutgoingSchema, FlagsSchema, MoveSchema } from "./admin/mail/validators"
@@ -73,5 +74,16 @@ export default defineMiddlewares({
     { matcher: "/admin/workshop/orders/:id/photos", method: "POST", middlewares: [validateAndTransformBody(AddPhotosSchema)] },
     { matcher: "/admin/workshop/photos/:id", method: "POST", middlewares: [validateAndTransformBody(UpdatePhotoSchema)] },
     { matcher: "/admin/purchase-items/:id/stock", method: "POST", middlewares: [validateAndTransformBody(StockAdjustSchema)] },
+    // Ingeniería de producto
+    { matcher: "/admin/engineering/dossiers", method: "POST", middlewares: [validateAndTransformBody(CreateDossierSchema)] },
+    { matcher: "/admin/engineering/dossiers/:id", method: "POST", bodyParser: { sizeLimit: "2mb" }, middlewares: [validateAndTransformBody(UpdateDossierSchema)] },
+    { matcher: "/admin/engineering/dossiers/:id/modules", method: "POST", middlewares: [validateAndTransformBody(CreateModuleSchema)] },
+    { matcher: "/admin/engineering/dossiers/:id/notes", method: "POST", middlewares: [validateAndTransformBody(NoteSchema)] },
+    { matcher: "/admin/engineering/modules/:id", method: "POST", bodyParser: { sizeLimit: "2mb" }, middlewares: [validateAndTransformBody(UpdateModuleSchema)] },
+    { matcher: "/admin/engineering/modules/:id/pieces", method: "POST", middlewares: [validateAndTransformBody(PieceSchema)] },
+    { matcher: "/admin/engineering/pieces/:id", method: "POST", middlewares: [validateAndTransformBody(UpdatePieceSchema)] },
+    { matcher: "/admin/engineering/notes/:id", method: "POST", middlewares: [validateAndTransformBody(UpdateNoteSchema)] },
+    { matcher: "/admin/engineering/templates", method: "POST", middlewares: [validateAndTransformBody(TemplateSchema)] },
+    { matcher: "/admin/engineering/templates/:id", method: "POST", middlewares: [validateAndTransformBody(UpdateTemplateSchema)] },
   ],
 })

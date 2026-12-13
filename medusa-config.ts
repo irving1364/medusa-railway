@@ -46,6 +46,8 @@ module.exports = defineConfig({
     // Taller: work orders, activities planned per day and person, quality release
     { resolve: "./src/modules/workshop" },
     { resolve: "./src/modules/delivery" },
+    // Ingeniería de producto: technical dossier per catalogue product
+    { resolve: "./src/modules/engineering" },
     {
       // Local file storage. Files land in <cwd>/static (mount a Railway volume there) and are
       // served at <PUBLIC_URL>/static/<name>. Used for product datasheet PDFs uploaded from the admin.

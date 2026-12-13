@@ -5,6 +5,8 @@ import sharp from "sharp"
 
 /** Longest side of the web version. Catalogue photos never need more; next/image resizes further per screen. */
 const MAX_EDGE = 1600
+/** Largest edge a caller may ask for with `?edge=` (technical photos in Ingeniería, where details must stay legible). */
+const MAX_TECH_EDGE = 2400
 const WEBP_QUALITY = 82
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024
 const MAX_FILE_BYTES = 25 * 1024 * 1024
@@ -19,13 +21,14 @@ const baseName = (name: string) =>
 /**
  * POST /admin/web-uploads — product photos and documents.
  * Images are rotated per EXIF, resized to fit 1600 px and re-encoded as WebP (no cropping); other files (PDF) are stored as sent.
- * `?raw=1` keeps images exactly as uploaded (logos for PDFs, which only accept PNG/JPG).
+ * `?raw=1` keeps images exactly as uploaded (logos for PDFs, which only accept PNG/JPG); `?edge=2400` allows a larger photo.
  */
 export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse) {
   const input = (req as unknown as { files?: Uploaded[] }).files
   if (!input?.length) throw new MedusaError(MedusaError.Types.INVALID_DATA, "No se recibió ningún archivo")
 
   const raw = req.query.raw === "1" || req.query.raw === "true"
+  const edge = Math.min(Math.max(Number(req.query.edge) || MAX_EDGE, 800), MAX_TECH_EDGE)
   const prepared: { filename: string; mimeType: string; content: string; access: "public"; meta: Record<string, unknown> }[] = []
   for (const file of input) {
     // multer decodes file names as latin1; restore UTF-8 so accents survive ("móvil", not "mÃ³vil")
@@ -41,7 +44,7 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     try {
       const { data, info } = await sharp(f.buffer, { animated: false })
         .rotate()
-        .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: "inside", withoutEnlargement: true })
+        .resize({ width: edge, height: edge, fit: "inside", withoutEnlargement: true })
         .webp({ quality: WEBP_QUALITY, effort: 4 })
         .toBuffer({ resolveWithObject: true })
       prepared.push({
