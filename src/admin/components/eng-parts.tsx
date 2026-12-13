@@ -141,6 +141,7 @@ export function FilesBox({ files, onChange, label = "Adjuntar fotos, planos o do
   }
   return (
     <div className="flex flex-col gap-3">
+      {disabled && !files.length && <Text size="xsmall" className="text-ui-fg-muted">Sin archivos.</Text>}
       {files.length > 0 && (
         <div className="flex flex-wrap gap-3">
           {files.map((f) => (

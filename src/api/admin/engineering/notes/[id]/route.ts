@@ -6,7 +6,7 @@ export async function POST(req: AuthenticatedMedusaRequest<Loose>, res: MedusaRe
   const service = engService(req)
   const before = await service.retrieveEngNote(req.params.id)
   const note = await service.updateEngNotes({ id: before.id, ...req.validatedBody } as Loose)
-  await pruneFiles(req, before.files, req.validatedBody.files)
+  await pruneFiles(req, before.files, req.validatedBody.files, before.dossier_id)
   await service.touch(before.dossier_id, await actorEmail(req))
   res.json({ note: serializeNote(note) })
 }

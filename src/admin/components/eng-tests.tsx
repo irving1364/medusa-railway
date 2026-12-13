@@ -60,7 +60,7 @@ function TestDrawer({ open, onOpenChange, dossierId, test, onSaved }: { open: bo
 }
 
 /** Validación: tests and acceptance criteria with result, owner and evidence. */
-export default function EngTests({ dossierId, tests, onTests }: { dossierId: string; tests: EngTest[]; onTests: (t: EngTest[]) => void }) {
+export default function EngTests({ dossierId, tests, onTests, locked }: { dossierId: string; tests: EngTest[]; onTests: (t: EngTest[]) => void; locked?: boolean }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<EngTest | null>(null)
   const prompt = usePrompt()
@@ -74,7 +74,7 @@ export default function EngTests({ dossierId, tests, onTests }: { dossierId: str
     <Card
       title="Pruebas y criterios de aceptación"
       subtitle={tests.length ? `${count("pass")} conforme${count("pass") === 1 ? "" : "s"} · ${count("fail")} no conforme${count("fail") === 1 ? "" : "s"} · ${count("pending")} pendiente${count("pending") === 1 ? "" : "s"}` : "Cada resultado debe tener método, criterio, evidencia y responsable."}
-      action={<Button size="small" onClick={() => { setEditing(null); setOpen(true) }}><Plus /> Prueba</Button>}
+      action={locked ? undefined : <Button size="small" onClick={() => { setEditing(null); setOpen(true) }}><Plus /> Prueba</Button>}
     >
       {!tests.length ? <Empty>Sin pruebas registradas.</Empty> : (
         <div className="flex flex-col gap-3">
@@ -83,8 +83,8 @@ export default function EngTests({ dossierId, tests, onTests }: { dossierId: str
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2"><h3 className="txt-compact-medium-plus">{t.name}</h3><Badge size="2xsmall" color={TEST_STATE[t.state].color}>{TEST_STATE[t.state].label}</Badge></div>
                 <div className="flex gap-1">
-                  <IconButton size="small" variant="transparent" onClick={() => { setEditing(t); setOpen(true) }} aria-label="Editar"><PencilSquare /></IconButton>
-                  <IconButton size="small" variant="transparent" onClick={() => remove(t)} aria-label="Eliminar"><Trash /></IconButton>
+                  {!locked && <IconButton size="small" variant="transparent" onClick={() => { setEditing(t); setOpen(true) }} aria-label="Editar"><PencilSquare /></IconButton>}
+                  {!locked && <IconButton size="small" variant="transparent" onClick={() => remove(t)} aria-label="Eliminar"><Trash /></IconButton>}
                 </div>
               </div>
               <dl className="grid grid-cols-1 gap-x-6 gap-y-1 txt-small md:grid-cols-[140px_1fr]">

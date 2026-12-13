@@ -10,6 +10,7 @@ import { z } from "zod"
 import {
   CreateDossierSchema, UpdateDossierSchema, CreateModuleSchema, UpdateModuleSchema, PieceSchema, UpdatePieceSchema, NoteSchema, UpdateNoteSchema, TemplateSchema, UpdateTemplateSchema,
   CreateBomLineSchema, UpdateBomLineSchema, ProcessSchema, UpdateProcessSchema, OrderSchema, TestSchema, UpdateTestSchema, FromDossierSchema,
+  FlowSchema, ApproversSchema,
 } from "./admin/engineering/validators"
 
 const QuoteResponseSchema = z.object({ action: z.enum(["accept", "changes", "reject"]), name: z.string().trim().min(2).max(120), comment: z.string().max(2000).nullable().optional() })
@@ -95,6 +96,8 @@ export default defineMiddlewares({
     { matcher: "/admin/engineering/processes/:id", method: "POST", middlewares: [validateAndTransformBody(UpdateProcessSchema)] },
     { matcher: "/admin/engineering/dossiers/:id/tests", method: "POST", middlewares: [validateAndTransformBody(TestSchema)] },
     { matcher: "/admin/engineering/tests/:id", method: "POST", middlewares: [validateAndTransformBody(UpdateTestSchema)] },
+    { matcher: "/admin/engineering/dossiers/:id/flow", method: "POST", middlewares: [validateAndTransformBody(FlowSchema)] },
+    { matcher: "/admin/engineering/approvers", method: "POST", middlewares: [validateAndTransformBody(ApproversSchema)] },
     { matcher: "/admin/workshop/orders/:id/materials/from-dossier", method: "POST", middlewares: [validateAndTransformBody(FromDossierSchema)] },
   ],
 })

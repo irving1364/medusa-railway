@@ -147,3 +147,7 @@ export const FromDossierSchema = z.object({
   quantity: z.coerce.number().positive("Indique cuántas unidades").max(100000),
   line_ids: z.array(z.string().max(80)).min(1, "Marque al menos un material").max(500),
 })
+
+/* ─── Phase 3 ─── */
+export const FlowSchema = z.object({ action: z.enum(["submit", "approve", "return", "revise", "obsolete"]), note: z.string().max(2000).nullable().optional() })
+export const ApproversSchema = z.object({ user_ids: z.array(z.string().min(1).max(80)).max(50) })

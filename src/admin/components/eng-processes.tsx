@@ -52,7 +52,7 @@ function ProcessDrawer({ open, onOpenChange, dossierId, process, onSaved }: { op
 }
 
 /** Ruta de fabricación: operations in order, with expected time per unit. */
-export default function EngProcesses({ dossierId, processes, onProcesses }: { dossierId: string; processes: Process[]; onProcesses: (p: Process[]) => void }) {
+export default function EngProcesses({ dossierId, processes, onProcesses, locked }: { dossierId: string; processes: Process[]; onProcesses: (p: Process[]) => void; locked?: boolean }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Process | null>(null)
   const [moving, setMoving] = useState(false)
@@ -76,7 +76,7 @@ export default function EngProcesses({ dossierId, processes, onProcesses }: { do
     <Card
       title="Ruta de fabricación"
       subtitle={processes.length ? `${processes.length} operaci${processes.length === 1 ? "ón" : "ones"} · ${fmtNum(total)} h por unidad${missing ? ` (${missing} sin tiempo)` : ""}` : "Operaciones en el orden en que se hacen."}
-      action={<Button size="small" onClick={() => { setEditing(null); setOpen(true) }}><Plus /> Operación</Button>}
+      action={locked ? undefined : <Button size="small" onClick={() => { setEditing(null); setOpen(true) }}><Plus /> Operación</Button>}
     >
       {!processes.length ? <Empty>Sin operaciones registradas.</Empty> : (
         <ol className="flex flex-col gap-3">
@@ -87,10 +87,12 @@ export default function EngProcesses({ dossierId, processes, onProcesses }: { do
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h3 className="txt-compact-medium-plus">{p.name}</h3>
                   <div className="flex gap-1">
+                    {!locked && <>
                     <IconButton size="small" variant="transparent" disabled={i === 0 || moving} onClick={() => move(i, -1)} aria-label="Subir"><ArrowUpMini /></IconButton>
                     <IconButton size="small" variant="transparent" disabled={i === processes.length - 1 || moving} onClick={() => move(i, 1)} aria-label="Bajar"><ArrowDownMini /></IconButton>
                     <IconButton size="small" variant="transparent" onClick={() => { setEditing(p); setOpen(true) }} aria-label="Editar"><PencilSquare /></IconButton>
                     <IconButton size="small" variant="transparent" onClick={() => remove(p)} aria-label="Eliminar"><Trash /></IconButton>
+                    </>}
                   </div>
                 </div>
                 {p.body && <Text size="small" className="whitespace-pre-wrap break-words text-ui-fg-subtle">{p.body}</Text>}

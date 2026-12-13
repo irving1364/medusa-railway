@@ -1,11 +1,11 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { textField } from "../../../../../../modules/engineering/service"
-import { actorEmail, engService, fail, nextSort, serializeModule, type Loose } from "../../../helpers"
+import { actorEmail, assertEditable, engService, fail, nextSort, serializeModule, type Loose } from "../../../helpers"
 
 /** POST /admin/engineering/dossiers/:id/modules { name?, template_id? } — new module, with the template's reference fields. */
 export async function POST(req: AuthenticatedMedusaRequest<{ name?: string; template_id?: string | null }>, res: MedusaResponse) {
   const service = engService(req)
-  const dossier = await service.retrieveEngDossier(req.params.id)
+  const dossier = await assertEditable(req, req.params.id)
   const { name, template_id } = req.validatedBody
   const template = template_id ? await service.retrieveEngTemplate(template_id).catch(() => null) : null
   if (template_id && !template) throw fail("La plantilla ya no existe")

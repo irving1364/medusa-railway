@@ -12,8 +12,10 @@ export const STATUS: Record<DossierStatus, { label: string; color: "grey" | "blu
   approved: { label: "Aprobado", color: "green" },
   obsolete: { label: "Obsoleto", color: "red" },
 }
-/** Chosen by hand; "En revisión" and "Aprobado" come from the revision flow. */
-export const MANUAL_STATUSES: DossierStatus[] = ["idea", "development", "prototype", "obsolete"]
+/** Chosen by hand while the dossier is worked on; "En revisión", "Aprobado" and "Obsoleto" come from the revision flow. */
+export const MANUAL_STATUSES: DossierStatus[] = ["idea", "development", "prototype"]
+/** The technical content is frozen (notes can still be added). */
+export const LOCKED_STATUSES: DossierStatus[] = ["review", "approved", "obsolete"]
 
 export type FieldType = "text" | "long" | "number" | "measure" | "yesno"
 export const FIELD_TYPES: { value: FieldType; label: string }[] = [
@@ -36,7 +38,15 @@ export interface DossierLite {
 export interface Dossier extends DossierLite {
   intended_use: string | null; purpose: string | null; need: string | null; environment: string | null; requirements: string | null; restrictions: string | null
   design: Design; design_files: EngFile[]; custom: EngField[]; sections: Section[]; files: EngFile[]
+  metadata: { review?: { by: string | null; at: string; note: string | null; from?: string }; revision_reason?: string } | null
 }
+/** An approved revision (frozen copy; the snapshot itself is only used for its PDF). */
+export interface Revision { id: string; dossier_id: string; rev: string; reason: string | null; submitted_by: string | null; submitted_at: string | null; approved_by: string | null; approved_at: string; note: string | null }
+export type FlowAction = "submit" | "approve" | "return" | "revise" | "obsolete"
+export interface EngEvent { id: string; dossier_id: string; action: FlowAction | string; rev: string | null; note: string | null; actor_email: string | null; created_at: string }
+export const EVENT_LABEL: Record<string, string> = { submit: "Enviado a revisión", approve: "Aprobado", return: "Devuelto a desarrollo", revise: "Nueva revisión", obsolete: "Marcado como obsoleto" }
+export interface Approval { can_approve: boolean; approvers: string[] }
+export interface Approvers { approvers: { user_id: string; email: string | null }[]; users: { id: string; email: string; name: string | null }[]; can_edit: boolean; me: string | null }
 export interface Variant { id: string; title: string; sku: string | null }
 export interface ProductInfo { id: string; title: string; handle: string | null; thumbnail: string | null; status: string | null; line: string | null; variants: Variant[] }
 export interface EngModule { id: string; dossier_id: string; name: string; template: string | null; fields: EngField[]; notes: string | null; files: EngFile[]; sort_order: number }
@@ -64,9 +74,29 @@ const api = <T,>(path: string, init: { method?: string; body?: unknown; query?: 
 const E = "/admin/engineering"
 
 export const listDossiers = (query: { q?: string; status?: string; line?: string }) =>
-  api<{ dossiers: DossierLite[]; stats: { total: number; development: number; approved: number }; products: Record<string, string> }>(`${E}/dossiers`, { query })
+  api<{ dossiers: DossierLite[]; stats: { total: number; development: number; review: number; approved: number }; products: Record<string, string> }>(`${E}/dossiers`, { query })
 export const createDossier = (product_id: string) => api<{ dossier: Dossier }>(`${E}/dossiers`, { method: "POST", body: { product_id } })
-export const getDossier = (id: string) => api<{ dossier: Dossier; product: ProductInfo | null; modules: EngModule[]; pieces: Piece[]; notes: Note[]; bom: BomLine[]; processes: Process[]; tests: EngTest[] }>(`${E}/dossiers/${id}`)
+export const getDossier = (id: string) => api<{ dossier: Dossier; product: ProductInfo | null; modules: EngModule[]; pieces: Piece[]; notes: Note[]; bom: BomLine[]; processes: Process[]; tests: EngTest[]; revisions: Revision[]; events: EngEvent[]; approval: Approval }>(`${E}/dossiers/${id}`)
+export const dossierFlow = (id: string, action: FlowAction, note?: string | null) => api<{ dossier: Dossier; revisions: Revision[]; events: EngEvent[] }>(`${E}/dossiers/${id}/flow`, { method: "POST", body: { action, note: note || null } })
+export const getApprovers = () => api<Approvers>(`${E}/approvers`)
+export const setApprovers = (user_ids: string[]) => api<Approvers>(`${E}/approvers`, { method: "POST", body: { user_ids } })
+export type PdfPreset = "full" | "workshop" | "cut"
+export const PDF_PRESETS: { value: PdfPreset; label: string; hint: string; sections: string[] | "all" }[] = [
+  { value: "full", label: "Expediente completo", hint: "Todas las pestañas, con bitácora e historial.", sections: "all" },
+  { value: "workshop", label: "Manual de taller", hint: "General, diseño, despiece, materiales, procesos y validación.", sections: ["general", "diseno", "despiece", "materiales", "procesos", "validacion"] },
+  { value: "cut", label: "Despiece y materiales", hint: "Piezas con sus medidas y la lista de materiales.", sections: ["despiece", "materiales"] },
+]
+/** PDF of the dossier: a preset, or an explicit list of sections; optionally one variant and/or an approved revision. */
+export const dossierPdfUrl = (id: string, opts: { preset?: PdfPreset; sections?: string[]; variant?: string | null; revision?: string | null; download?: boolean } = {}) => {
+  const q = new URLSearchParams()
+  if (opts.preset) q.set("preset", opts.preset)
+  if (opts.sections) q.set("sections", opts.sections.join(","))
+  if (opts.variant) q.set("variant", opts.variant)
+  if (opts.revision) q.set("revision", opts.revision)
+  if (opts.download) q.set("download", "1")
+  const s = q.toString()
+  return `${E}/dossiers/${id}/pdf${s ? `?${s}` : ""}`
+}
 export const updateDossier = (id: string, body: Partial<Omit<Dossier, keyof DossierLite>> & { code?: string | null; status?: DossierStatus; owner?: string | null }) =>
   api<{ dossier: Dossier }>(`${E}/dossiers/${id}`, { method: "POST", body })
 export const deleteDossier = (id: string) => api<{ id: string }>(`${E}/dossiers/${id}`, { method: "DELETE" })

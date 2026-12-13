@@ -3,6 +3,7 @@ import { Component, Plus, Trash } from "@medusajs/icons"
 import { Badge, Button, Container, Drawer, Heading, IconButton, Input, Text, Textarea, toast, usePrompt } from "@medusajs/ui"
 import { useEffect, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
+import { ApproversDrawer } from "../../components/eng-flow"
 import { sdk } from "../../lib/sdk"
 import {
   LINES, STATUS, createDossier, createTemplate, deleteTemplate, errorMessage, fmtDateTime, listDossiers, listTemplates, updateTemplate,
@@ -123,12 +124,13 @@ const EngineeringPage = () => {
   const [data, setData] = useState<Awaited<ReturnType<typeof listDossiers>> | null>(null)
   const [creating, setCreating] = useState(false)
   const [templates, setTemplates] = useState(false)
+  const [approvers, setApprovers] = useState(false)
   const setParam = (k: string, v: string) => setParams((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n }, { replace: true })
 
   useEffect(() => {
     const t = setTimeout(() => {
       listDossiers({ q: q.trim() || undefined, status: status || undefined, line: line || undefined })
-        .then(setData).catch((e) => { toast.error(errorMessage(e, "No se pudieron cargar los expedientes")); setData({ dossiers: [], stats: { total: 0, development: 0, approved: 0 }, products: {} }) })
+        .then(setData).catch((e) => { toast.error(errorMessage(e, "No se pudieron cargar los expedientes")); setData({ dossiers: [], stats: { total: 0, development: 0, review: 0, approved: 0 }, products: {} }) })
     }, 200)
     return () => clearTimeout(t)
   }, [q, status, line])
@@ -138,10 +140,10 @@ const EngineeringPage = () => {
     <div className="flex flex-col gap-4">
       <Container className="flex flex-wrap items-center justify-between gap-3">
         <div><Heading level="h1">Ingeniería de producto</Heading><Text size="small" className="text-ui-fg-subtle">Expedientes técnicos: diseño, despiece y memoria de fabricación de cada producto.</Text></div>
-        <div className="flex gap-2"><Button size="small" variant="secondary" onClick={() => setTemplates(true)}>Plantillas de módulos</Button><Button size="small" onClick={() => setCreating(true)}><Plus /> Nuevo expediente</Button></div>
+        <div className="flex flex-wrap gap-2"><Button size="small" variant="secondary" onClick={() => setApprovers(true)}>Aprobadores</Button><Button size="small" variant="secondary" onClick={() => setTemplates(true)}>Plantillas de módulos</Button><Button size="small" onClick={() => setCreating(true)}><Plus /> Nuevo expediente</Button></div>
       </Container>
-      <div className="grid grid-cols-3 gap-3">
-        {([["Expedientes", data?.stats.total], ["En desarrollo", data?.stats.development], ["Aprobados", data?.stats.approved]] as const).map(([l, v]) => (
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {([["Expedientes", data?.stats.total], ["En desarrollo", data?.stats.development], ["En revisión", data?.stats.review], ["Aprobados", data?.stats.approved]] as const).map(([l, v]) => (
           <Container key={l} className="flex flex-col gap-1 px-5 py-4"><Text size="small" className="text-ui-fg-subtle">{l}</Text><span className="text-2xl font-semibold tabular-nums">{v ?? "—"}</span></Container>
         ))}
       </div>
@@ -184,6 +186,7 @@ const EngineeringPage = () => {
       </Container>
       <NewDossierDrawer open={creating} onOpenChange={setCreating} taken={data?.products || {}} />
       <TemplatesDrawer open={templates} onOpenChange={setTemplates} />
+      <ApproversDrawer open={approvers} onOpenChange={setApprovers} />
     </div>
   )
 }

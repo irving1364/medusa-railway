@@ -86,7 +86,7 @@ function BomDrawer({ open, onOpenChange, dossierId, line, variants, onSaved }: {
 }
 
 /** Lista de materiales (BOM) of the dossier, plus what N units of a variant need against the current stock. */
-export default function EngBom({ dossierId, lines, variants, onLines }: { dossierId: string; lines: BomLine[]; variants: Variant[]; onLines: (l: BomLine[]) => void }) {
+export default function EngBom({ dossierId, lines, variants, onLines, locked }: { dossierId: string; lines: BomLine[]; variants: Variant[]; onLines: (l: BomLine[]) => void; locked?: boolean }) {
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<BomLine | null>(null)
   const [units, setUnits] = useState("1")
@@ -117,7 +117,7 @@ export default function EngBom({ dossierId, lines, variants, onLines }: { dossie
       <Card
         title="Lista de materiales (BOM)"
         subtitle="Cantidades por UNA unidad terminada, en la unidad de compra. Los materiales de Compras se pueden cargar después en una orden del Taller."
-        action={<Button size="small" onClick={() => { setEditing(null); setOpen(true) }}><Plus /> Material</Button>}
+        action={locked ? undefined : <Button size="small" onClick={() => { setEditing(null); setOpen(true) }}><Plus /> Material</Button>}
       >
         {!lines.length ? <Empty>Sin materiales registrados. Agréguelos desde el catálogo de Compras o como línea libre.</Empty> : (
           <div className="overflow-x-auto rounded-lg border border-ui-border-base">
@@ -139,8 +139,8 @@ export default function EngBom({ dossierId, lines, variants, onLines }: { dossie
                     <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{l.item ? <span className={l.item.stock < 0 ? "text-ui-fg-error" : ""}>{fmtNum(l.item.stock)}</span> : "—"}</td>
                     <td className="px-3 py-2 text-right">
                       <div className="flex justify-end gap-1">
-                        <IconButton size="small" variant="transparent" onClick={() => { setEditing(l); setOpen(true) }} aria-label={`Editar ${l.name}`}><PencilSquare /></IconButton>
-                        <IconButton size="small" variant="transparent" onClick={() => remove(l)} aria-label={`Quitar ${l.name}`}><Trash /></IconButton>
+                        {!locked && <IconButton size="small" variant="transparent" onClick={() => { setEditing(l); setOpen(true) }} aria-label={`Editar ${l.name}`}><PencilSquare /></IconButton>}
+                        {!locked && <IconButton size="small" variant="transparent" onClick={() => remove(l)} aria-label={`Quitar ${l.name}`}><Trash /></IconButton>}
                       </div>
                     </td>
                   </tr>

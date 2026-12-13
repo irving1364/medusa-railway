@@ -16,8 +16,8 @@ const TEXT_FIELDS: [keyof PieceInput, string, string?][] = [
 ]
 
 /** Every specification of one piece, the variants that use it, extra fields and evidence. */
-function PieceDrawer({ open, onOpenChange, module, piece, variants, onSaved }: {
-  open: boolean; onOpenChange: (o: boolean) => void; module: EngModule; piece: Piece | null; variants: Variant[]; onSaved: (p: Piece, created: boolean) => void
+function PieceDrawer({ open, onOpenChange, module, piece, variants, onSaved, locked }: {
+  open: boolean; onOpenChange: (o: boolean) => void; module: EngModule; piece: Piece | null; variants: Variant[]; onSaved: (p: Piece, created: boolean) => void; locked?: boolean
 }) {
   const [draft, setDraft] = useState<PieceInput>(emptyPiece())
   const [busy, setBusy] = useState(false)
@@ -50,6 +50,7 @@ function PieceDrawer({ open, onOpenChange, module, piece, variants, onSaved }: {
       <Drawer.Content className="max-w-2xl">
         <Drawer.Header><Drawer.Title>{piece ? piece.name : "Nueva pieza"} <span className="txt-small font-normal text-ui-fg-subtle">· {module.name}</span></Drawer.Title></Drawer.Header>
         <Drawer.Body className="flex flex-col gap-5 overflow-y-auto">
+          <fieldset disabled={locked} className="contents">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Row label="Nombre *"><Input value={draft.name} onChange={(e) => set({ name: e.target.value })} autoFocus={!piece} /></Row>
             <Row label="Cantidad por unidad"><Input type="number" min={0} step={1} value={String(draft.quantity)} onChange={(e) => set({ quantity: Number(e.target.value) })} /></Row>
@@ -68,14 +69,15 @@ function PieceDrawer({ open, onOpenChange, module, piece, variants, onSaved }: {
             </div>
           )}
           <div className="flex flex-col gap-2"><Text size="small" weight="plus">Campos adicionales</Text><FieldsEditor fields={draft.fields} onChange={(fields) => set({ fields })} emptyText="Sin campos adicionales." /></div>
+          </fieldset>
           <div className="flex flex-col gap-2">
             <Text size="small" weight="plus">Evidencias y planos de la pieza</Text>
             {piece
-              ? <FilesBox files={draft.files} onChange={async (files) => { const { piece: p } = await updatePiece(piece.id, { files }); set({ files: p.files }); onSaved(p, false) }} label="Adjuntar" />
+              ? <FilesBox files={draft.files} disabled={locked} onChange={async (files) => { const { piece: p } = await updatePiece(piece.id, { files }); set({ files: p.files }); onSaved(p, false) }} label="Adjuntar" />
               : <Text size="xsmall" className="text-ui-fg-subtle">Guarde la pieza para adjuntar fotos o planos.</Text>}
           </div>
         </Drawer.Body>
-        <Drawer.Footer><Drawer.Close asChild><Button size="small" variant="secondary">{piece ? "Cancelar" : "Cerrar"}</Button></Drawer.Close><Button size="small" onClick={save} isLoading={busy}>{piece ? "Guardar pieza" : "Agregar pieza"}</Button></Drawer.Footer>
+        <Drawer.Footer><Drawer.Close asChild><Button size="small" variant="secondary">{locked ? "Cerrar" : piece ? "Cancelar" : "Cerrar"}</Button></Drawer.Close>{!locked && <Button size="small" onClick={save} isLoading={busy}>{piece ? "Guardar pieza" : "Agregar pieza"}</Button>}</Drawer.Footer>
       </Drawer.Content>
     </Drawer>
   )
@@ -115,8 +117,8 @@ function NewModuleDrawer({ open, onOpenChange, dossierId, onCreated }: { open: b
 }
 
 /** Despiece: tree of modules (subconjuntos) with their fields, instructions, files and pieces. */
-export default function EngDespiece({ dossierId, modules, pieces, variants, onModules, onPieces, onDirty }: {
-  dossierId: string; modules: EngModule[]; pieces: Piece[]; variants: Variant[]
+export default function EngDespiece({ dossierId, modules, pieces, variants, onModules, onPieces, onDirty, locked }: {
+  dossierId: string; modules: EngModule[]; pieces: Piece[]; variants: Variant[]; locked?: boolean
   onModules: (m: EngModule[]) => void; onPieces: (p: Piece[]) => void; onDirty: (dirty: boolean) => void
 }) {
   const [selected, setSelected] = useState<string | null>(modules[0]?.id || null)
@@ -165,7 +167,7 @@ export default function EngDespiece({ dossierId, modules, pieces, variants, onMo
   }
 
   return (
-    <Card title="Árbol de ingeniería" subtitle="Módulos (subconjuntos) del producto y sus piezas." action={<Button size="small" onClick={() => setAdding(true)}><Plus /> Módulo</Button>}>
+    <Card title="Árbol de ingeniería" subtitle="Módulos (subconjuntos) del producto y sus piezas." action={locked ? undefined : <Button size="small" onClick={() => setAdding(true)}><Plus /> Módulo</Button>}>
       {!modules.length ? <Empty>Agregue un módulo para comenzar (Estructura, Gavetas, Tapicería…).</Empty> : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[220px_minmax(0,1fr)]">
           <nav className="flex flex-col gap-1">
@@ -180,20 +182,22 @@ export default function EngDespiece({ dossierId, modules, pieces, variants, onMo
           </nav>
           {current && draft && (
             <div className="flex min-w-0 flex-col gap-5">
+              <fieldset disabled={locked} className="contents">
               <div className="flex flex-wrap items-end gap-2">
                 <div className="min-w-0 flex-1"><Row label="Nombre del módulo"><Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></Row></div>
                 {current.template && current.template !== draft.name && <Badge size="2xsmall" color="grey">Plantilla: {current.template}</Badge>}
-                <Button size="small" variant="transparent" className="text-ui-fg-error" onClick={remove}><Trash /> Eliminar módulo</Button>
+                {!locked && <Button size="small" variant="transparent" className="text-ui-fg-error" onClick={remove}><Trash /> Eliminar módulo</Button>}
               </div>
               <FieldsEditor fields={draft.fields} onChange={(fields) => setDraft({ ...draft, fields })} emptyText="Sin campos en este módulo." />
               <Row label="Instrucciones del subconjunto"><Textarea rows={3} value={draft.notes || ""} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} /></Row>
-              {dirty && <div className="flex items-center gap-2"><Button size="small" onClick={save} isLoading={busy}>Guardar módulo</Button><Button size="small" variant="transparent" onClick={() => setDraft({ ...current })}>Descartar</Button></div>}
+              </fieldset>
+              {dirty && !locked && <div className="flex items-center gap-2"><Button size="small" onClick={save} isLoading={busy}>Guardar módulo</Button><Button size="small" variant="transparent" onClick={() => setDraft({ ...current })}>Descartar</Button></div>}
               <div className="flex flex-col gap-2">
                 <Text size="small" weight="plus">Archivos del módulo</Text>
-                <FilesBox files={current.files} onChange={async (files) => { const { module } = await updateModule(current.id, { files }); replace(module) }} label="Adjuntar" />
+                <FilesBox files={current.files} disabled={locked} onChange={async (files) => { const { module } = await updateModule(current.id, { files }); replace(module) }} label="Adjuntar" />
               </div>
               <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between"><Text size="small" weight="plus">Piezas ({modulePieces.length})</Text><Button size="small" variant="secondary" onClick={() => { setPiece(null); setPieceOpen(true) }}><Plus /> Pieza</Button></div>
+                <div className="flex items-center justify-between"><Text size="small" weight="plus">Piezas ({modulePieces.length})</Text>{!locked && <Button size="small" variant="secondary" onClick={() => { setPiece(null); setPieceOpen(true) }}><Plus /> Pieza</Button>}</div>
                 {!modulePieces.length ? <Empty>Agregue las piezas de este subconjunto.</Empty> : (
                   <div className="overflow-x-auto rounded-lg border border-ui-border-base">
                     <table className="w-full text-sm">
@@ -206,7 +210,7 @@ export default function EngDespiece({ dossierId, modules, pieces, variants, onMo
                             <td className="px-3 py-2 text-right tabular-nums">{p.quantity}</td>
                             {variants.length > 1 && <td className="px-3 py-2 text-xs">{variantsLabel(p.variant_ids, variants)}</td>}
                             <td className="px-3 py-2 text-xs">{p.cut || "—"}</td>
-                            <td className="px-3 py-2 text-right"><Button size="small" variant="transparent" onClick={() => removePiece(p)} aria-label={`Eliminar ${p.name}`}><Trash /></Button></td>
+                            <td className="px-3 py-2 text-right">{!locked && <Button size="small" variant="transparent" onClick={() => removePiece(p)} aria-label={`Eliminar ${p.name}`}><Trash /></Button>}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -219,7 +223,7 @@ export default function EngDespiece({ dossierId, modules, pieces, variants, onMo
         </div>
       )}
       <NewModuleDrawer open={adding} onOpenChange={setAdding} dossierId={dossierId} onCreated={(m) => { onModules([...modules, m]); setSelected(m.id) }} />
-      {current && <PieceDrawer open={pieceOpen} onOpenChange={setPieceOpen} module={current} piece={piece} variants={variants} onSaved={pieceSaved} />}
+      {current && <PieceDrawer open={pieceOpen} onOpenChange={setPieceOpen} module={current} piece={piece} variants={variants} onSaved={pieceSaved} locked={locked} />}
     </Card>
   )
 }

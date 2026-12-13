@@ -13,9 +13,10 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse) 
   if (q.q?.trim()) filters.$or = [{ product_title: { $ilike: `%${q.q.trim()}%` } }, { code: { $ilike: `%${q.q.trim()}%` } }]
   const dossiers = await service.listEngDossiers(filters, { select: LIST_FIELDS, order: { updated_at: "DESC" }, take: 500 } as Loose)
   const all = await service.listEngDossiers({}, { select: ["id", "product_id", "status"], take: 5000 } as Loose)
-  const stats = { total: all.length, development: 0, approved: 0 }
+  const stats = { total: all.length, development: 0, review: 0, approved: 0 }
   for (const d of all) {
-    if (["idea", "development", "prototype", "review"].includes(d.status)) stats.development += 1
+    if (["idea", "development", "prototype"].includes(d.status)) stats.development += 1
+    if (d.status === "review") stats.review += 1
     if (d.status === "approved") stats.approved += 1
   }
   res.json({ dossiers, stats, products: Object.fromEntries(all.map((d) => [d.product_id, d.id])) })

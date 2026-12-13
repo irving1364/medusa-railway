@@ -1,6 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { purchaseService } from "../../../../purchases/helpers"
-import { actorEmail, engService, fail, nextSort, serializeBom, type Loose } from "../../../helpers"
+import { actorEmail, assertEditable, engService, fail, nextSort, serializeBom, type Loose } from "../../../helpers"
 
 /**
  * POST /admin/engineering/dossiers/:id/bom — new material line. With item_id the name and unit come from the
@@ -8,7 +8,7 @@ import { actorEmail, engService, fail, nextSort, serializeBom, type Loose } from
  */
 export async function POST(req: AuthenticatedMedusaRequest<Loose>, res: MedusaResponse) {
   const service = engService(req)
-  const dossier = await service.retrieveEngDossier(req.params.id)
+  const dossier = await assertEditable(req, req.params.id)
   const body = req.validatedBody
   let item: Loose | null = null
   if (body.item_id) {

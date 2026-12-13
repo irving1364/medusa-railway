@@ -7,6 +7,9 @@ import EngTemplate from "./models/template"
 import EngBomLine from "./models/bom-line"
 import EngProcess from "./models/process"
 import EngTest from "./models/test"
+import EngRevision from "./models/revision"
+import EngEvent from "./models/event"
+import EngApprover from "./models/approver"
 
 type Loose = Record<string, any>
 
@@ -19,8 +22,12 @@ export interface EngField { id: string; name: string; type: FieldType; unit: str
 export interface EngFile { id: string; url: string; name: string; mime: string | null; size: number | null; width: number | null; height: number | null }
 
 export const STATUSES = ["idea", "development", "prototype", "review", "approved", "obsolete"] as const
-/** Statuses that can be chosen by hand; review/approved come from the revision flow. */
-export const MANUAL_STATUSES = ["idea", "development", "prototype", "obsolete"] as const
+/** Statuses that can be chosen by hand while the dossier is being worked on; the rest come from the revision flow. */
+export const MANUAL_STATUSES = ["idea", "development", "prototype"] as const
+/** Statuses in which the technical content is frozen (notes can still be added). */
+export const LOCKED_STATUSES = ["review", "approved", "obsolete"] as const
+/** Next revision code: "00" → "01" … "99" → "100". */
+export const nextRev = (rev: string | null | undefined) => String((parseInt(String(rev || "0"), 10) || 0) + 1).padStart(2, "0")
 
 export const NOTE_TYPES = ["Idea", "Observación", "Problema", "Alternativa", "Decisión técnica", "Experimento", "Corrección", "Mejora futura", "Lección aprendida"] as const
 /** Types shown in "Desarrollo" (Bitácora shows every type). */
@@ -48,7 +55,7 @@ export const DEFAULT_TEMPLATES: [string, string[]][] = [
 export const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
 export const textField = (name: string): EngField => ({ id: newId("fld"), name, type: "text", unit: null, value: "", required: false, print: true })
 
-class EngineeringModuleService extends MedusaService({ EngDossier, EngModule, EngPiece, EngNote, EngTemplate, EngBomLine, EngProcess, EngTest }) {
+class EngineeringModuleService extends MedusaService({ EngDossier, EngModule, EngPiece, EngNote, EngTemplate, EngBomLine, EngProcess, EngTest, EngRevision, EngEvent, EngApprover }) {
   /** Templates, creating the default list the first time (never again once any exists, even if all were deleted). */
   async templates(): Promise<Loose[]> {
     const all = await this.listEngTemplates({}, { order: { sort_order: "ASC", name: "ASC" }, withDeleted: true } as Loose)

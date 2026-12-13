@@ -2,12 +2,12 @@ import { Badge, Button, Checkbox, Drawer, Input, Select, Text, toast } from "@me
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import {
-  appliesTo, errorMessage, fmtDateTime, fmtNum, fromDossierInfo, getDossier, listDossiers, loadFromDossier, requiredFor,
-  type BomLine, type DossierLite, type ProductInfo,
+  STATUS, appliesTo, errorMessage, fmtDateTime, fmtNum, fromDossierInfo, getDossier, listDossiers, loadFromDossier, requiredFor,
+  type BomLine, type DossierLite, type DossierStatus, type ProductInfo,
 } from "../lib/engineering"
 import type { WorkOrder } from "../lib/workshop"
 
-type Loaded = { id: string; title: string; code: string | null; rev: string; product: ProductInfo | null; bom: BomLine[] }
+type Loaded = { id: string; title: string; code: string | null; rev: string; status: DossierStatus; approvedRev: string | null; product: ProductInfo | null; bom: BomLine[] }
 
 /**
  * "Cargar materiales del expediente": takes the BOM of the product's technical dossier, multiplies it by the units
@@ -26,7 +26,7 @@ export default function WorkFromDossier({ order, open, onOpenChange, onDone }: {
   const pick = async (id: string, variantId: string | null) => {
     try {
       const r = await getDossier(id)
-      setDossier({ id, title: r.dossier.product_title, code: r.dossier.code, rev: r.dossier.rev, product: r.product, bom: r.bom })
+      setDossier({ id, title: r.dossier.product_title, code: r.dossier.code, rev: r.dossier.rev, status: r.dossier.status, approvedRev: r.revisions[0]?.rev || null, product: r.product, bom: r.bom })
       const variants = r.product?.variants || []
       setVariant(variants.length > 1 ? (variantId && variants.some((v) => v.id === variantId) ? variantId : variants[0].id) : null)
       setPicked(new Set(r.bom.map((l) => l.id)))
@@ -96,7 +96,11 @@ export default function WorkFromDossier({ order, open, onOpenChange, onDone }: {
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ui-border-base p-3">
-                <div><Text size="small" weight="plus">{dossier.title}</Text><Text size="xsmall" className="text-ui-fg-muted">{dossier.code || "Sin código"} · REV {dossier.rev}</Text></div>
+                <div>
+                  <Text size="small" weight="plus">{dossier.title}</Text>
+                  <div className="flex flex-wrap items-center gap-1.5"><Text size="xsmall" className="text-ui-fg-muted">{dossier.code || "Sin código"} · REV {dossier.rev}</Text><Badge size="2xsmall" color={STATUS[dossier.status].color}>{STATUS[dossier.status].label}</Badge></div>
+                  {dossier.status !== "approved" && <Text size="xsmall" className="text-ui-tag-orange-text">{dossier.status === "obsolete" ? "Expediente obsoleto." : `Materiales de la copia de trabajo REV ${dossier.rev}, todavía no aprobada.`}{dossier.approvedRev && dossier.approvedRev !== dossier.rev ? ` Última aprobada: REV ${dossier.approvedRev}.` : ""}</Text>}
+                </div>
                 <div className="flex gap-1">
                   <Button size="small" variant="transparent" asChild><Link to={`/ingenieria/${dossier.id}?tab=materiales`} target="_blank">Ver expediente</Link></Button>
                   <Button size="small" variant="transparent" onClick={() => setDossier(null)}>Cambiar</Button>

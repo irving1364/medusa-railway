@@ -1,10 +1,11 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { actorEmail, engService, nextSort, serializePiece, type Loose } from "../../../helpers"
+import { actorEmail, assertEditable, engService, nextSort, serializePiece, type Loose } from "../../../helpers"
 
 /** POST /admin/engineering/modules/:id/pieces — new piece of a module. */
 export async function POST(req: AuthenticatedMedusaRequest<Loose>, res: MedusaResponse) {
   const service = engService(req)
   const module = await service.retrieveEngModule(req.params.id)
+  await assertEditable(req, module.dossier_id)
   const siblings = await service.listEngPieces({ module_id: module.id }, { select: ["id", "sort_order"] })
   const body = req.validatedBody
   const piece = await service.createEngPieces({
