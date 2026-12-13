@@ -84,7 +84,8 @@ export default function WorkMaterials({ order, onChange }: { order: WorkOrder; o
     await run(() => deleteMaterial(m.id), "Material quitado")
   }
 
-  const toBuy = lines.filter((m) => m.shortfall > 0)
+  const toBuyOf = (m: Material) => m.to_buy ?? m.shortfall
+  const toBuy = lines.filter((m) => toBuyOf(m) > 0)
   const unit = (m: Material) => m.unit.toLowerCase()
 
   return (
@@ -119,7 +120,12 @@ export default function WorkMaterials({ order, onChange }: { order: WorkOrder; o
                   </Table.Cell>
                   <Table.Cell><span className={m.consumed >= m.required ? "text-ui-tag-green-text" : ""}>{fmtQty(m.consumed)}</span></Table.Cell>
                   <Table.Cell>{m.stock === null ? <span className="text-ui-fg-muted">—</span> : <span className={m.stock < 0 ? "text-ui-fg-error" : m.min_stock !== null && m.stock <= m.min_stock ? "text-ui-tag-orange-text" : ""}>{fmtQty(m.stock)}</span>}</Table.Cell>
-                  <Table.Cell>{m.shortfall > 0 ? <Badge size="2xsmall" color="red">{fmtQty(m.shortfall)} {unit(m)}</Badge> : m.remaining === 0 ? <Badge size="2xsmall" color="green">Consumido</Badge> : <Badge size="2xsmall" color="green">Cubierto</Badge>}</Table.Cell>
+                  <Table.Cell>{m.shortfall > 0 ? (
+                    <div className="flex flex-col items-start gap-0.5">
+                      {toBuyOf(m) > 0 ? <Badge size="2xsmall" color="red">{fmtQty(toBuyOf(m))} {unit(m)}</Badge> : <Badge size="2xsmall" color="orange">Pedido</Badge>}
+                      {(m.on_order || 0) > 0 && <Text size="xsmall" className="text-ui-fg-subtle">{fmtQty(m.on_order || 0)} en camino ({(m.on_order_numbers || []).join(", ")})</Text>}
+                    </div>
+                  ) : m.remaining === 0 ? <Badge size="2xsmall" color="green">Consumido</Badge> : <Badge size="2xsmall" color="green">Cubierto</Badge>}</Table.Cell>
                   <Table.Cell>
                     <div className="flex justify-end gap-1">
                       {!closed && <Button size="small" variant="secondary" onClick={() => setMoving(moving?.id === m.id ? null : { id: m.id, qty: String(m.remaining || 1), note: "" })}>Consumo</Button>}

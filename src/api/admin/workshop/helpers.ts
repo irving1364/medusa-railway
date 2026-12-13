@@ -45,6 +45,33 @@ export async function loadMaterials(req: { scope: any }, orderIds: string[]) {
   return lines.map((l) => serializeMaterial(l, l.item_id ? byId.get(l.item_id) : null))
 }
 
+/**
+ * What is already ordered for this job: quantities still to be received on its open purchase orders
+ * (draft, sent, confirmed, partial), matched by catalogue item or, for free lines, by name. A material line then
+ * has to_buy = shortfall − on_order, so «Comprar lo que falta» does not order the same thing twice.
+ */
+export const withOnOrder = (lines: Loose[], orders: Loose[]): Loose[] => {
+  const pending = new Map<string, { qty: number; numbers: Set<string> }>()
+  const keyOf = (itemId: unknown, name: unknown) => (itemId ? `i:${itemId}` : `n:${String(name || "").trim().toLowerCase()}`)
+  for (const po of orders) {
+    if (po.status === "received" || po.status === "cancelled") continue
+    for (const l of (po.lines || []) as Loose[]) {
+      const left = Math.max(0, num(l.quantity) - num(l.received_qty))
+      if (!left) continue
+      const k = keyOf(l.item_id, l.title)
+      const e = pending.get(k) || { qty: 0, numbers: new Set<string>() }
+      e.qty += left; e.numbers.add(po.number); pending.set(k, e)
+    }
+  }
+  return lines.map((m) => {
+    const e = pending.get(keyOf(m.item_id, m.name))
+    const use = e ? Math.min(e.qty, m.shortfall) : 0
+    if (e) e.qty = Math.round((e.qty - use) * 1000) / 1000
+    const on_order = Math.round(use * 1000) / 1000
+    return { ...m, on_order, on_order_numbers: e && on_order > 0 ? [...e.numbers] : [], to_buy: Math.max(0, Math.round((m.shortfall - on_order) * 1000) / 1000) }
+  })
+}
+
 /** Order with its activities (in sequence), materials, purchase orders and history (newest first). */
 export async function loadOrder(req: { scope: any }, id: string) {
   const service = workshopService(req)
@@ -58,11 +85,12 @@ export async function loadOrder(req: { scope: any }, id: string) {
   // Purchase orders made for this job, with their current status.
   const linked = (((order.metadata || {}) as Loose).purchase_orders || []) as Loose[]
   let purchase_orders: Loose[] = []
+  let found: Loose[] = []
   if (linked.length) {
-    const found = await purchaseService(req).listPurchaseOrders({ id: linked.map((p) => p.id) }, { select: ["id", "number", "status", "supplier_name", "expected_date", "total"] })
-    purchase_orders = found.map((p) => ({ ...p, total: num(p.total) }))
+    found = await purchaseService(req).listPurchaseOrders({ id: linked.map((p) => p.id) }, { select: ["id", "number", "status", "supplier_name", "expected_date", "total", "lines"] }) as Loose[]
+    purchase_orders = found.map(({ lines: _lines, ...p }) => ({ ...p, total: num(p.total) }))
   }
-  return { ...serializeOrder(order), activities: activities.map(serializeActivity), material_lines, purchase_orders, photos, events }
+  return { ...serializeOrder(order), activities: activities.map(serializeActivity), material_lines: withOnOrder(material_lines, found), purchase_orders, photos, events }
 }
 
 const MAT_LABEL: Loose = { pending: "Pendientes", partial: "Parciales", complete: "Completos" }

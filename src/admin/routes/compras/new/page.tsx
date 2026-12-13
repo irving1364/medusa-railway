@@ -11,7 +11,7 @@ const fromWorkOrder = (wo: WorkOrder, base: PurchaseInput, taxRate: number): Pur
   ...base,
   company: wo.company,
   notes_internal: `Para la orden de taller ${wo.number} · ${wo.title}`,
-  lines: (wo.material_lines || []).filter((m) => m.shortfall > 0).map((m) => newLine({ item_id: m.item_id, ref: m.item_ref, title: m.name, unit: m.unit, quantity: m.shortfall, unit_price: m.last_price || 0, tax_rate: taxRate })),
+  lines: (wo.material_lines || []).filter((m) => (m.to_buy ?? m.shortfall) > 0).map((m) => newLine({ item_id: m.item_id, ref: m.item_ref, title: m.name, unit: m.unit, quantity: m.to_buy ?? m.shortfall, unit_price: m.last_price || 0, tax_rate: taxRate })),
 })
 
 /** /compras/new — the number is assigned on first save. ?taller=<work order id> prefills what that job still needs. */
