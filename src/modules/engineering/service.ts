@@ -4,6 +4,9 @@ import EngModule from "./models/eng-module"
 import EngNote from "./models/note"
 import EngPiece from "./models/piece"
 import EngTemplate from "./models/template"
+import EngBomLine from "./models/bom-line"
+import EngProcess from "./models/process"
+import EngTest from "./models/test"
 
 type Loose = Record<string, any>
 
@@ -45,7 +48,7 @@ export const DEFAULT_TEMPLATES: [string, string[]][] = [
 export const newId = (prefix: string) => `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
 export const textField = (name: string): EngField => ({ id: newId("fld"), name, type: "text", unit: null, value: "", required: false, print: true })
 
-class EngineeringModuleService extends MedusaService({ EngDossier, EngModule, EngPiece, EngNote, EngTemplate }) {
+class EngineeringModuleService extends MedusaService({ EngDossier, EngModule, EngPiece, EngNote, EngTemplate, EngBomLine, EngProcess, EngTest }) {
   /** Templates, creating the default list the first time (never again once any exists, even if all were deleted). */
   async templates(): Promise<Loose[]> {
     const all = await this.listEngTemplates({}, { order: { sort_order: "ASC", name: "ASC" }, withDeleted: true } as Loose)

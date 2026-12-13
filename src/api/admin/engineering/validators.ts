@@ -101,3 +101,49 @@ export const TemplateSchema = z.object({
   sort_order: z.number().int().min(0).max(10000).optional(),
 })
 export const UpdateTemplateSchema = TemplateSchema.partial()
+
+/* ─── Phase 2: BOM, processes, tests ─── */
+
+export const BomLineSchema = z.object({
+  item_id: z.string().max(100).nullable().optional(),
+  name: z.string().trim().max(300).optional(),
+  unit: z.string().trim().max(40).optional(),
+  quantity: z.coerce.number().positive("La cantidad debe ser mayor que cero").max(1000000),
+  waste_pct: z.coerce.number().min(0).max(300).nullable().optional(),
+  variant_ids: z.array(z.string().max(80)).max(100).nullable().optional(),
+  use: optText(500),
+  sort_order: z.number().int().min(0).max(10000).optional(),
+})
+export const CreateBomLineSchema = BomLineSchema.refine((v) => !!v.item_id || !!v.name, { message: "Elija un material de Compras o escriba su nombre" })
+export const UpdateBomLineSchema = BomLineSchema.partial()
+
+export const ProcessSchema = z.object({
+  name: z.string().trim().min(1, "Indique la operación").max(200),
+  body: optText(10000),
+  hours: z.coerce.number().min(0).max(10000).nullable().optional(),
+  tools: optText(2000),
+  files: Files.optional(),
+})
+export const UpdateProcessSchema = ProcessSchema.partial()
+export const OrderSchema = z.object({ ids: z.array(z.string().max(80)).min(1).max(500) })
+
+export const TEST_STATES = ["pending", "pass", "fail", "na"] as const
+export const TestSchema = z.object({
+  name: z.string().trim().min(1, "Indique el requisito o la prueba").max(300),
+  method: optText(5000),
+  criterion: optText(5000),
+  result: optText(5000),
+  state: z.enum(TEST_STATES).default("pending"),
+  owner: optText(120),
+  tested_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida").nullable().optional(),
+  files: Files.optional(),
+})
+export const UpdateTestSchema = TestSchema.partial()
+
+/** Load the BOM of a dossier into a workshop order. */
+export const FromDossierSchema = z.object({
+  dossier_id: z.string().min(1).max(80),
+  variant_id: z.string().max(80).nullable().optional(),
+  quantity: z.coerce.number().positive("Indique cuántas unidades").max(100000),
+  line_ids: z.array(z.string().max(80)).min(1, "Marque al menos un material").max(500),
+})

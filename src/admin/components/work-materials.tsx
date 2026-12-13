@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { STATUS, UNITS, fmtQty, listItems, type PurchaseItem, type PurchaseStatus } from "../lib/purchases"
 import { addMaterial, consumeMaterial, deleteMaterial, errorMessage, updateMaterial, type Material, type WorkOrder } from "../lib/workshop"
+import WorkFromDossier from "./work-from-dossier"
 
 /** Search in the materials catalogue of Compras, or free text when the material is not there. */
-function ItemSearch({ value, onText, onPick }: { value: string; onText: (v: string) => void; onPick: (it: PurchaseItem) => void }) {
+export function ItemSearch({ value, onText, onPick }: { value: string; onText: (v: string) => void; onPick: (it: PurchaseItem) => void }) {
   const [results, setResults] = useState<PurchaseItem[]>([])
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -52,6 +53,7 @@ export default function WorkMaterials({ order, onChange }: { order: WorkOrder; o
   const [draft, setDraft] = useState<{ text: string; item: PurchaseItem | null; qty: string; unit: string }>({ text: "", item: null, qty: "1", unit: "Unidades" })
   const [moving, setMoving] = useState<{ id: string; qty: string; note: string } | null>(null)
   const [editing, setEditing] = useState<{ id: string; qty: string } | null>(null)
+  const [fromDossier, setFromDossier] = useState(false)
 
   const run = async <T extends { order: WorkOrder; warnings?: string[] }>(fn: () => Promise<T>, ok: string) => {
     setBusy(true)
@@ -92,7 +94,10 @@ export default function WorkMaterials({ order, onChange }: { order: WorkOrder; o
           <Heading level="h2">Materiales</Heading>
           <Text size="xsmall" className="text-ui-fg-subtle">Lo que necesita el trabajo. «Consumir» descuenta del stock de Compras → Materiales; «Devolver» lo repone.</Text>
         </div>
-        {toBuy.length > 0 && !closed && <Button size="small" variant="secondary" onClick={() => navigate(`/compras/new?taller=${order.id}`)}>Comprar lo que falta ({toBuy.length})</Button>}
+        <div className="flex flex-wrap gap-2">
+          {!closed && <Button size="small" variant="secondary" onClick={() => setFromDossier(true)}>Cargar del expediente</Button>}
+          {toBuy.length > 0 && !closed && <Button size="small" variant="secondary" onClick={() => navigate(`/compras/new?taller=${order.id}`)}>Comprar lo que falta ({toBuy.length})</Button>}
+        </div>
       </div>
       {lines.length > 0 && (
         <div className="overflow-x-auto">
@@ -169,6 +174,7 @@ export default function WorkMaterials({ order, onChange }: { order: WorkOrder; o
           })}
         </div>
       )}
+      {!closed && <WorkFromDossier order={order} open={fromDossier} onOpenChange={setFromDossier} onDone={onChange} />}
     </Container>
   )
 }

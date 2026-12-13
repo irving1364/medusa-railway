@@ -2,12 +2,15 @@ import { ArrowUturnLeft, Plus, Trash } from "@medusajs/icons"
 import { Badge, Button, Container, Heading, Input, Select, Text, Textarea, toast, usePrompt } from "@medusajs/ui"
 import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
+import EngBom from "../../../components/eng-bom"
 import EngDespiece from "../../../components/eng-despiece"
 import EngNotes, { NoteDrawer } from "../../../components/eng-notes"
 import { Card, FieldsEditor, FilesBox, Row } from "../../../components/eng-parts"
+import EngProcesses from "../../../components/eng-processes"
+import EngTests from "../../../components/eng-tests"
 import {
   MANUAL_STATUSES, STATUS, deleteDossier, errorMessage, fmtDateTime, getDossier, localId, stable, updateDossier,
-  type Design, type Dims, type Dossier, type EngField, type EngFile, type EngModule, type Note, type Piece, type ProductInfo, type Section, type Variant,
+  type BomLine, type Design, type Dims, type Dossier, type EngField, type EngFile, type EngModule, type EngTest, type Note, type Piece, type Process, type ProductInfo, type Section, type Variant,
 } from "../../../lib/engineering"
 
 /** What the General, Diseño and custom sections edit; saved together with «Guardar cambios». Files save on their own. */
@@ -83,6 +86,9 @@ const DossierPage = () => {
   const [modules, setModules] = useState<EngModule[]>([])
   const [pieces, setPieces] = useState<Piece[]>([])
   const [notes, setNotes] = useState<Note[]>([])
+  const [bom, setBom] = useState<BomLine[]>([])
+  const [processes, setProcesses] = useState<Process[]>([])
+  const [tests, setTests] = useState<EngTest[]>([])
   const [form, setForm] = useState<Form | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -92,7 +98,7 @@ const DossierPage = () => {
   const tab = params.get("tab") || "general"
 
   useEffect(() => {
-    getDossier(id).then((r) => { setDossier(r.dossier); setForm(toForm(r.dossier)); setProduct(r.product); setModules(r.modules); setPieces(r.pieces); setNotes(r.notes) })
+    getDossier(id).then((r) => { setDossier(r.dossier); setForm(toForm(r.dossier)); setProduct(r.product); setModules(r.modules); setPieces(r.pieces); setNotes(r.notes); setBom(r.bom); setProcesses(r.processes); setTests(r.tests) })
       .catch((e) => setError(errorMessage(e, "No se pudo cargar el expediente")))
   }, [id])
 
@@ -109,7 +115,7 @@ const DossierPage = () => {
 
   // Variants of the product; if it was deleted, the ones the design still mentions
   const variants: Variant[] = product?.variants.length ? product.variants : Object.keys(dossier.design.dims).map((k, i) => ({ id: k, title: `Variante ${i + 1}`, sku: null }))
-  const tabs: [string, string][] = [["general", "General"], ["desarrollo", "Desarrollo"], ["diseno", "Diseño"], ["despiece", "Despiece"], ["bitacora", "Bitácora"], ...form.sections.map((s) => [`sec-${s.id}`, s.name] as [string, string])]
+  const tabs: [string, string][] = [["general", "General"], ["desarrollo", "Desarrollo"], ["diseno", "Diseño"], ["despiece", "Despiece"], ["materiales", "Materiales"], ["procesos", "Procesos"], ["bitacora", "Bitácora"], ["validacion", "Validación"], ...form.sections.map((s) => [`sec-${s.id}`, s.name] as [string, string])]
   const goTab = async (t: string) => {
     if (t === tab) return
     if (tab === "despiece" && moduleDirty && !(await prompt({ title: "Cambios sin guardar", description: "El módulo abierto tiene cambios sin guardar. ¿Descartarlos?", confirmText: "Descartar", cancelText: "Seguir editando" }))) return
@@ -225,6 +231,9 @@ const DossierPage = () => {
       {tab === "desarrollo" && <EngNotes mode="development" dossierId={dossier.id} notes={notes} onNotes={setNotes} />}
       {tab === "bitacora" && <EngNotes mode="log" dossierId={dossier.id} notes={notes} onNotes={setNotes} />}
       {tab === "diseno" && <DesignTab form={form} set={setForm} variants={variants} dossier={dossier} onFiles={saveFiles("design_files")} />}
+      {tab === "materiales" && <EngBom dossierId={dossier.id} lines={bom} variants={variants} onLines={setBom} />}
+      {tab === "procesos" && <EngProcesses dossierId={dossier.id} processes={processes} onProcesses={setProcesses} />}
+      {tab === "validacion" && <EngTests dossierId={dossier.id} tests={tests} onTests={setTests} />}
       {tab === "despiece" && <EngDespiece dossierId={dossier.id} modules={modules} pieces={pieces} variants={variants} onModules={setModules} onPieces={setPieces} onDirty={setModuleDirty} />}
       {section && (
         <Card

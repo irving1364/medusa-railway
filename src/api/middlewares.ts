@@ -7,7 +7,10 @@ import { CreateDeliverySchema, UpdateDeliverySchema, DeliverSchema, DeliveryStat
 import { CreateQuoteSchema, UpdateQuoteSchema, QuoteStatusSchema, SendQuoteSchema, ProfileSchema } from "./admin/quotes/validators"
 import { UpdateCompanySchema } from "./admin/companies/validators"
 import { z } from "zod"
-import { CreateDossierSchema, UpdateDossierSchema, CreateModuleSchema, UpdateModuleSchema, PieceSchema, UpdatePieceSchema, NoteSchema, UpdateNoteSchema, TemplateSchema, UpdateTemplateSchema } from "./admin/engineering/validators"
+import {
+  CreateDossierSchema, UpdateDossierSchema, CreateModuleSchema, UpdateModuleSchema, PieceSchema, UpdatePieceSchema, NoteSchema, UpdateNoteSchema, TemplateSchema, UpdateTemplateSchema,
+  CreateBomLineSchema, UpdateBomLineSchema, ProcessSchema, UpdateProcessSchema, OrderSchema, TestSchema, UpdateTestSchema, FromDossierSchema,
+} from "./admin/engineering/validators"
 
 const QuoteResponseSchema = z.object({ action: z.enum(["accept", "changes", "reject"]), name: z.string().trim().min(2).max(120), comment: z.string().max(2000).nullable().optional() })
 import { CreateMailAccountSchema, UpdateMailAccountSchema, TestMailAccountSchema, OutgoingSchema, FlagsSchema, MoveSchema } from "./admin/mail/validators"
@@ -85,5 +88,13 @@ export default defineMiddlewares({
     { matcher: "/admin/engineering/notes/:id", method: "POST", middlewares: [validateAndTransformBody(UpdateNoteSchema)] },
     { matcher: "/admin/engineering/templates", method: "POST", middlewares: [validateAndTransformBody(TemplateSchema)] },
     { matcher: "/admin/engineering/templates/:id", method: "POST", middlewares: [validateAndTransformBody(UpdateTemplateSchema)] },
+    { matcher: "/admin/engineering/dossiers/:id/bom", method: "POST", middlewares: [validateAndTransformBody(CreateBomLineSchema)] },
+    { matcher: "/admin/engineering/bom/:id", method: "POST", middlewares: [validateAndTransformBody(UpdateBomLineSchema)] },
+    { matcher: "/admin/engineering/dossiers/:id/processes", method: "POST", middlewares: [validateAndTransformBody(ProcessSchema)] },
+    { matcher: "/admin/engineering/dossiers/:id/processes/order", method: "POST", middlewares: [validateAndTransformBody(OrderSchema)] },
+    { matcher: "/admin/engineering/processes/:id", method: "POST", middlewares: [validateAndTransformBody(UpdateProcessSchema)] },
+    { matcher: "/admin/engineering/dossiers/:id/tests", method: "POST", middlewares: [validateAndTransformBody(TestSchema)] },
+    { matcher: "/admin/engineering/tests/:id", method: "POST", middlewares: [validateAndTransformBody(UpdateTestSchema)] },
+    { matcher: "/admin/workshop/orders/:id/materials/from-dossier", method: "POST", middlewares: [validateAndTransformBody(FromDossierSchema)] },
   ],
 })

@@ -66,7 +66,7 @@ const E = "/admin/engineering"
 export const listDossiers = (query: { q?: string; status?: string; line?: string }) =>
   api<{ dossiers: DossierLite[]; stats: { total: number; development: number; approved: number }; products: Record<string, string> }>(`${E}/dossiers`, { query })
 export const createDossier = (product_id: string) => api<{ dossier: Dossier }>(`${E}/dossiers`, { method: "POST", body: { product_id } })
-export const getDossier = (id: string) => api<{ dossier: Dossier; product: ProductInfo | null; modules: EngModule[]; pieces: Piece[]; notes: Note[] }>(`${E}/dossiers/${id}`)
+export const getDossier = (id: string) => api<{ dossier: Dossier; product: ProductInfo | null; modules: EngModule[]; pieces: Piece[]; notes: Note[]; bom: BomLine[]; processes: Process[]; tests: EngTest[] }>(`${E}/dossiers/${id}`)
 export const updateDossier = (id: string, body: Partial<Omit<Dossier, keyof DossierLite>> & { code?: string | null; status?: DossierStatus; owner?: string | null }) =>
   api<{ dossier: Dossier }>(`${E}/dossiers/${id}`, { method: "POST", body })
 export const deleteDossier = (id: string) => api<{ id: string }>(`${E}/dossiers/${id}`, { method: "DELETE" })
@@ -125,3 +125,52 @@ export const variantsLabel = (ids: string[] | null, variants: Variant[]) =>
 /** JSON with sorted keys: Postgres jsonb reorders object keys, so compare saved and edited values with this. */
 export const stable = (v: unknown): string =>
   JSON.stringify(v, (_k, val) => (val && typeof val === "object" && !Array.isArray(val) ? Object.fromEntries(Object.entries(val).sort(([a], [b]) => a.localeCompare(b))) : val))
+
+/* ─── Phase 2: BOM, processes, tests ─── */
+
+export interface BomItem { id: string; ref: string | null; name: string; unit: string; stock: number; min_stock: number | null; active: boolean; last_price: number | null }
+export interface BomLine {
+  id: string; dossier_id: string; item_id: string | null; name: string; unit: string; quantity: number; waste_pct: number | null
+  variant_ids: string[] | null; use: string | null; sort_order: number; item: BomItem | null; item_missing: boolean
+}
+export type BomInput = { item_id?: string | null; name?: string; unit?: string; quantity: number; waste_pct?: number | null; variant_ids?: string[] | null; use?: string | null }
+export interface Process { id: string; dossier_id: string; name: string; body: string | null; hours: number | null; tools: string | null; files: EngFile[]; sort_order: number }
+export type ProcessInput = Pick<Process, "name" | "body" | "hours" | "tools"> & { files?: EngFile[] }
+export type TestState = "pending" | "pass" | "fail" | "na"
+export const TEST_STATE: Record<TestState, { label: string; color: "grey" | "green" | "red" | "orange" }> = {
+  pending: { label: "Pendiente", color: "orange" },
+  pass: { label: "Conforme", color: "green" },
+  fail: { label: "No conforme", color: "red" },
+  na: { label: "No aplica", color: "grey" },
+}
+export interface EngTest {
+  id: string; dossier_id: string; name: string; method: string | null; criterion: string | null; result: string | null; state: TestState
+  owner: string | null; tested_on: string | null; files: EngFile[]; sort_order: number
+}
+export type TestInput = Pick<EngTest, "name" | "method" | "criterion" | "result" | "state" | "owner" | "tested_on"> & { files?: EngFile[] }
+
+export const createBomLine = (dossierId: string, body: BomInput) => api<{ line: BomLine }>(`${E}/dossiers/${dossierId}/bom`, { method: "POST", body })
+export const updateBomLine = (id: string, body: Partial<BomInput>) => api<{ line: BomLine }>(`${E}/bom/${id}`, { method: "POST", body })
+export const deleteBomLine = (id: string) => api<{ id: string }>(`${E}/bom/${id}`, { method: "DELETE" })
+
+export const createProcess = (dossierId: string, body: ProcessInput) => api<{ process: Process }>(`${E}/dossiers/${dossierId}/processes`, { method: "POST", body })
+export const updateProcess = (id: string, body: Partial<ProcessInput>) => api<{ process: Process }>(`${E}/processes/${id}`, { method: "POST", body })
+export const deleteProcess = (id: string) => api<{ id: string }>(`${E}/processes/${id}`, { method: "DELETE" })
+export const reorderProcesses = (dossierId: string, ids: string[]) => api<{ processes: Process[] }>(`${E}/dossiers/${dossierId}/processes/order`, { method: "POST", body: { ids } })
+
+export const createTest = (dossierId: string, body: TestInput) => api<{ test: EngTest }>(`${E}/dossiers/${dossierId}/tests`, { method: "POST", body })
+export const updateTest = (id: string, body: Partial<TestInput>) => api<{ test: EngTest }>(`${E}/tests/${id}`, { method: "POST", body })
+export const deleteTest = (id: string) => api<{ id: string }>(`${E}/tests/${id}`, { method: "DELETE" })
+
+/** Workshop order ← dossier BOM */
+export interface DossierSuggestion { dossier_id: string; product_title: string; code: string | null; rev: string; variant_id: string | null }
+export const fromDossierInfo = (orderId: string) =>
+  api<{ suggestion: DossierSuggestion | null; previous: { at: string; note: string | null; actor_email: string | null; dossier_id: string }[]; quantity: number }>(`/admin/workshop/orders/${orderId}/materials/from-dossier`)
+export const loadFromDossier = <O,>(orderId: string, body: { dossier_id: string; variant_id: string | null; quantity: number; line_ids: string[] }) =>
+  api<{ order: O; added: number }>(`/admin/workshop/orders/${orderId}/materials/from-dossier`, { method: "POST", body })
+
+export const round3 = (n: number) => Math.round((n + Number.EPSILON) * 1000) / 1000
+/** Same rule as the server: per unit × units × (1 + scrap). */
+export const requiredFor = (l: Pick<BomLine, "quantity" | "waste_pct">, units: number) => round3((Number(l.quantity) || 0) * units * (1 + (Number(l.waste_pct) || 0) / 100))
+export const appliesTo = (ids: string[] | null, variantId: string | null) => !variantId || !ids || !ids.length || ids.includes(variantId)
+export const fmtNum = (n: number | null | undefined) => (n === null || n === undefined ? "—" : (Math.round(n * 1000) / 1000).toLocaleString("es-PA", { maximumFractionDigits: 3 }))
