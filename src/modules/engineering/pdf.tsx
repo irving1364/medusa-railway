@@ -151,7 +151,7 @@ const build = (lib: PdfLib, accent: string, photos: Map<string, string>) => {
   }
   const Table = ({ cols, rows }: { cols: { label: string; width: string; right?: boolean }[]; rows: (string | null | undefined)[][] }) => (
     <View style={s.table}>
-      <View style={s.thead} fixed>{cols.map((c, i) => <Text key={i} style={[s.th, { width: c.width, textAlign: c.right ? "right" : "left" }]}>{c.label}</Text>)}</View>
+      <View style={s.thead}>{cols.map((c, i) => <Text key={i} style={[s.th, { width: c.width, textAlign: c.right ? "right" : "left" }]}>{c.label}</Text>)}</View>
       {rows.map((r, i) => <View key={i} style={s.row} wrap={false}>{r.map((v, j) => <Text key={j} style={[s.td, { width: cols[j].width, textAlign: cols[j].right ? "right" : "left" }]}>{v || "—"}</Text>)}</View>)}
     </View>
   )
