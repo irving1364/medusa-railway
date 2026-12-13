@@ -48,6 +48,8 @@ module.exports = defineConfig({
     { resolve: "./src/modules/delivery" },
     // Ingeniería de producto: technical dossier per catalogue product
     { resolve: "./src/modules/engineering" },
+    // Servidor: Railway usage vs. the Hobby plan, alerts by e-mail and to the admin bell
+    { resolve: "./src/modules/monitor" },
     {
       // Local file storage. Files land in <cwd>/static (mount a Railway volume there) and are
       // served at <PUBLIC_URL>/static/<name>. Used for product datasheet PDFs uploaded from the admin.

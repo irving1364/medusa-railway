@@ -202,7 +202,7 @@ const build = (lib: PdfLib, accent: string, photos: Map<string, string>) => {
                 const mp = pieces.filter((p) => p.module_id === m.id)
                 return (
                   <View key={m.id}>
-                    <Text style={s.h3} minPresenceAhead={60}>{m.name}{m.template && m.template !== m.name ? `  (${m.template})` : ""}</Text>
+                    <Text style={s.h3} minPresenceAhead={90}>{m.name}{m.template && m.template !== m.name ? `  (${m.template})` : ""}</Text>
                     <Pairs rows={printable(m.fields).map((f) => [f.name, fieldValue(f)] as [string, string])} />
                     {lines(m.notes).length ? <View style={{ marginBottom: 4 }}><Text style={s.label}>Instrucciones del subconjunto</Text><Body text={m.notes} /></View> : null}
                     <Files files={m.files} />
@@ -336,7 +336,7 @@ const build = (lib: PdfLib, accent: string, photos: Map<string, string>) => {
 
           {input.sections.map((key) => (
             <View key={key}>
-              <Text style={s.h2} minPresenceAhead={50}>{titleOf(key)}</Text>
+              <Text style={s.h2} minPresenceAhead={140}>{titleOf(key)}</Text>
               {section(key)}
             </View>
           ))}

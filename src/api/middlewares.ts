@@ -7,6 +7,7 @@ import { CreateDeliverySchema, UpdateDeliverySchema, DeliverSchema, DeliveryStat
 import { CreateQuoteSchema, UpdateQuoteSchema, QuoteStatusSchema, SendQuoteSchema, ProfileSchema } from "./admin/quotes/validators"
 import { UpdateCompanySchema } from "./admin/companies/validators"
 import { z } from "zod"
+import { MonitorSettingsSchema } from "./admin/server/validators"
 import {
   CreateDossierSchema, UpdateDossierSchema, CreateModuleSchema, UpdateModuleSchema, PieceSchema, UpdatePieceSchema, NoteSchema, UpdateNoteSchema, TemplateSchema, UpdateTemplateSchema,
   CreateBomLineSchema, UpdateBomLineSchema, ProcessSchema, UpdateProcessSchema, OrderSchema, TestSchema, UpdateTestSchema, FromDossierSchema,
@@ -99,5 +100,6 @@ export default defineMiddlewares({
     { matcher: "/admin/engineering/dossiers/:id/flow", method: "POST", middlewares: [validateAndTransformBody(FlowSchema)] },
     { matcher: "/admin/engineering/approvers", method: "POST", middlewares: [validateAndTransformBody(ApproversSchema)] },
     { matcher: "/admin/workshop/orders/:id/materials/from-dossier", method: "POST", middlewares: [validateAndTransformBody(FromDossierSchema)] },
+    { matcher: "/admin/server/settings", method: "POST", middlewares: [validateAndTransformBody(MonitorSettingsSchema)] },
   ],
 })
