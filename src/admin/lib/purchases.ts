@@ -39,7 +39,7 @@ export const STATUS: Record<PurchaseStatus, { label: string; color: "grey" | "bl
   partial: { label: "Recibida parcial", color: "orange" }, received: { label: "Recibida", color: "green" }, cancelled: { label: "Cancelada", color: "red" },
 }
 export const UNITS = ["Unidades", "Láminas", "Tubos", "Metros", "Kilogramos", "Litros", "Galones", "Cajas", "Juegos", "Servicio"]
-export const CATEGORIES = ["Lámina inoxidable", "Lámina acero al carbono", "Tubo y perfil", "Soldadura y consumibles", "Pintura y acabados", "Herrajes y accesorios", "Tapicería", "Servicios externos", "Otro"]
+export const CATEGORIES = ["Lámina inoxidable", "Lámina acero al carbono", "Lámina galvanizada", "Tubo y perfil", "Soldadura y consumibles", "Pintura y acabados", "Herrajes y accesorios", "Tapicería", "Servicios externos", "Otro"]
 export const PAYMENT_METHODS = ["Transferencia", "ACH", "Cheque", "Efectivo", "Tarjeta", "Yappy", "Otro"]
 
 export const todayISO = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
