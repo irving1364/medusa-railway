@@ -2,13 +2,15 @@ import { z } from "zod"
 import { FIELD_TYPES, MANUAL_STATUSES, NOTE_STATES, NOTE_TYPES } from "../../../modules/engineering/service"
 
 const optText = (max: number) => z.string().max(max).nullable().optional()
+/** Long free text (descriptions, notes, considerations): no practical limit. */
+const LONG = 1_000_000
 
 export const FieldSchema = z.object({
   id: z.string().max(60),
   name: z.string().trim().min(1, "El campo necesita un nombre").max(120),
   type: z.enum(FIELD_TYPES),
   unit: z.string().trim().max(30).nullable().optional(),
-  value: z.string().max(5000).default(""),
+  value: z.string().max(LONG).default(""),
   required: z.boolean().default(false),
   print: z.boolean().default(true),
 })
@@ -29,7 +31,7 @@ const Dims = z.object({ length: optText(30), width: optText(30), height: optText
 export const DesignSchema = z.object({
   tolerance: optText(500),
   finish: optText(500),
-  notes: optText(10000),
+  notes: optText(LONG),
   dims: z.record(z.string().max(80), Dims).optional(),
 })
 
@@ -42,11 +44,11 @@ export const UpdateDossierSchema = z.object({
   status: z.enum(MANUAL_STATUSES).optional(),
   owner: optText(120),
   intended_use: optText(500),
-  purpose: optText(5000),
-  need: optText(5000),
+  purpose: optText(LONG),
+  need: optText(LONG),
   environment: optText(500),
-  requirements: optText(10000),
-  restrictions: optText(10000),
+  requirements: optText(LONG),
+  restrictions: optText(LONG),
   design: DesignSchema.optional(),
   design_files: Files.optional(),
   custom: Fields.optional(),
@@ -61,7 +63,7 @@ export const CreateModuleSchema = z.object({
 export const UpdateModuleSchema = z.object({
   name: z.string().trim().min(1, "Indique el nombre del módulo").max(120).optional(),
   fields: Fields.optional(),
-  notes: optText(10000),
+  notes: optText(LONG),
   files: Files.optional(),
   sort_order: z.number().int().min(0).max(10000).optional(),
 })
@@ -79,7 +81,7 @@ export const PieceSchema = z.object({
   holes: optText(500),
   join_method: optText(300),
   tolerance: optText(300),
-  notes: optText(10000),
+  notes: optText(LONG),
   fields: Fields.optional(),
   files: Files.optional(),
   sort_order: z.number().int().min(0).max(10000).optional(),
@@ -90,7 +92,7 @@ export const NoteSchema = z.object({
   type: z.enum(NOTE_TYPES),
   state: z.enum(NOTE_STATES).default("Pendiente"),
   title: z.string().trim().min(1, "Indique un título").max(200),
-  body: optText(20000),
+  body: optText(LONG),
   files: Files.optional(),
 })
 export const UpdateNoteSchema = NoteSchema.partial()
@@ -119,7 +121,7 @@ export const UpdateBomLineSchema = BomLineSchema.partial()
 
 export const ProcessSchema = z.object({
   name: z.string().trim().min(1, "Indique la operación").max(200),
-  body: optText(10000),
+  body: optText(LONG),
   hours: z.coerce.number().min(0).max(10000).nullable().optional(),
   tools: optText(2000),
   files: Files.optional(),
@@ -130,9 +132,9 @@ export const OrderSchema = z.object({ ids: z.array(z.string().max(80)).min(1).ma
 export const TEST_STATES = ["pending", "pass", "fail", "na"] as const
 export const TestSchema = z.object({
   name: z.string().trim().min(1, "Indique el requisito o la prueba").max(300),
-  method: optText(5000),
-  criterion: optText(5000),
-  result: optText(5000),
+  method: optText(LONG),
+  criterion: optText(LONG),
+  result: optText(LONG),
   state: z.enum(TEST_STATES).default("pending"),
   owner: optText(120),
   tested_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida").nullable().optional(),
