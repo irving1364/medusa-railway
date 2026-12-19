@@ -8,6 +8,12 @@ import {
 import { Card, Empty, FilesBox, Row } from "./eng-parts"
 
 const STATE_COLOR: Record<NoteState, "grey" | "orange" | "green"> = { Pendiente: "grey", "En prueba": "orange", Resuelto: "green" }
+/** One colour per kind of note: a dot next to its name and a stripe on the card (the label keeps the normal text colour). */
+export const TYPE_COLOR: Record<NoteType, string> = {
+  Idea: "#F59E0B", "Observación": "#0EA5E9", Problema: "#EF4444", Alternativa: "#8B5CF6", "Decisión técnica": "#10B981",
+  Experimento: "#EC4899", "Corrección": "#F97316", "Mejora futura": "#14B8A6", "Lección aprendida": "#6366F1",
+}
+const TypeDot = ({ type }: { type: NoteType }) => <span aria-hidden className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: TYPE_COLOR[type] || "#9CA3AF" }} />
 
 /** New or existing engineering note; files can be attached once it is saved. */
 export function NoteDrawer({ open, onOpenChange, dossierId, note, defaultType = "Idea", onSaved }: {
@@ -40,7 +46,7 @@ export function NoteDrawer({ open, onOpenChange, dossierId, note, defaultType = 
             <Row label="Tipo">
               <Select value={draft.type} onValueChange={(v) => setDraft({ ...draft, type: v as NoteType })}>
                 <Select.Trigger><Select.Value /></Select.Trigger>
-                <Select.Content>{NOTE_TYPES.map((t) => <Select.Item key={t} value={t}>{t}</Select.Item>)}</Select.Content>
+                <Select.Content>{NOTE_TYPES.map((t) => <Select.Item key={t} value={t}><span className="flex items-center gap-2"><TypeDot type={t} />{t}</span></Select.Item>)}</Select.Content>
               </Select>
             </Row>
             <Row label="Estado">
@@ -85,9 +91,9 @@ export default function EngNotes({ mode, dossierId, notes, onNotes }: { mode: "d
       {!list.length ? <Empty>Todavía no hay apuntes.</Empty> : (
         <div className="flex flex-col gap-3">
           {list.map((n) => (
-            <article key={n.id} className="flex flex-col gap-2 rounded-lg border border-ui-border-base p-4">
+            <article key={n.id} className="flex flex-col gap-2 rounded-lg border border-l-4 border-ui-border-base p-4" style={{ borderLeftColor: TYPE_COLOR[n.type] || undefined }}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5"><Badge size="2xsmall" color="blue">{n.type}</Badge><Badge size="2xsmall" color={STATE_COLOR[n.state] || "grey"}>{n.state}</Badge></div>
+                <div className="flex flex-wrap items-center gap-1.5"><span className="inline-flex items-center gap-1.5 rounded-md border border-ui-border-base px-1.5 py-px txt-compact-xsmall-plus"><TypeDot type={n.type} />{n.type}</span><Badge size="2xsmall" color={STATE_COLOR[n.state] || "grey"}>{n.state}</Badge></div>
                 <div className="flex gap-1">
                   <IconButton size="small" variant="transparent" onClick={() => { setEditing(n); setOpen(true) }} aria-label="Editar"><PencilSquare /></IconButton>
                   <IconButton size="small" variant="transparent" onClick={() => remove(n)} aria-label="Eliminar"><Trash /></IconButton>
