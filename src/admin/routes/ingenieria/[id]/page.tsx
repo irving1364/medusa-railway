@@ -219,8 +219,8 @@ const DossierPage = () => {
               <Row label="Ambiente de utilización"><Input value={form.environment} onChange={(e) => set({ environment: e.target.value })} placeholder="Ej. Consultorio, quirófano, clínica veterinaria" /></Row>
               <Row label="Propósito" wide><Textarea rows={3} value={form.purpose} onChange={(e) => set({ purpose: e.target.value })} /></Row>
               <Row label="Necesidad / problema que resuelve" wide><Textarea rows={3} value={form.need} onChange={(e) => set({ need: e.target.value })} /></Row>
-              <Row label="Requisitos funcionales" wide><Textarea rows={4} value={form.requirements} onChange={(e) => set({ requirements: e.target.value })} /></Row>
-              <Row label="Restricciones de diseño" wide><Textarea rows={3} value={form.restrictions} onChange={(e) => set({ restrictions: e.target.value })} /></Row>
+              <Row label="Requisitos funcionales" wide><Textarea rows={4} placeholder="Un requisito por línea (al imprimir sale con viñetas)" value={form.requirements} onChange={(e) => set({ requirements: e.target.value })} /></Row>
+              <Row label="Restricciones de diseño" wide><Textarea rows={3} placeholder="Una restricción por línea (al imprimir sale con viñetas)" value={form.restrictions} onChange={(e) => set({ restrictions: e.target.value })} /></Row>
             </div>
           </Card>
           <Card title="Especificaciones adicionales" subtitle="Campos propios de este producto.">

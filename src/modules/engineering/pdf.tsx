@@ -132,10 +132,21 @@ const build = (lib: PdfLib, accent: string, photos: Map<string, string>) => {
   const { Document, Image, Page, Text, View } = lib
   const s = makeStyles(lib, accent)
 
+  /** Text typed one item per line prints as a bulleted list (leading "-", "•", "*" or "1." are dropped). */
+  const lines = (v: string) => v.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-•*·▪]|\d+[.)])\s*/, "").trim()).filter(Boolean)
+  const Value = ({ v }: { v: string }) => {
+    const items = lines(v)
+    if (items.length < 2) return <Text style={s.pairV}>{v.trim()}</Text>
+    return (
+      <View style={[s.pairV, { gap: 2 }]}>
+        {items.map((t, i) => <View key={i} style={{ flexDirection: "row" }}><Text style={{ width: 9 }}>•</Text><Text style={{ flex: 1 }}>{t}</Text></View>)}
+      </View>
+    )
+  }
   const Pairs = ({ rows }: { rows: [string, string | null | undefined][] }) => {
     const shown = rows.filter(([, v]) => String(v ?? "").trim())
     if (!shown.length) return null
-    return <View style={s.pairs}>{shown.map(([k, v], i) => <View key={i} style={[s.pair, i === 0 ? { borderTopWidth: 0 } : {}]} wrap={false}><Text style={s.pairK}>{k}</Text><Text style={s.pairV}>{String(v)}</Text></View>)}</View>
+    return <View style={s.pairs}>{shown.map(([k, v], i) => <View key={i} style={[s.pair, i === 0 ? { borderTopWidth: 0 } : {}]} wrap={lines(String(v)).length > 6}><Text style={s.pairK}>{k}</Text><Value v={String(v)} /></View>)}</View>
   }
   const Files = ({ files }: { files: Loose[] | null | undefined }) => {
     const list = files || []
