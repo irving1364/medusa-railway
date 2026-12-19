@@ -7,11 +7,12 @@ import {
 } from "../lib/engineering"
 import { Card, Empty, FilesBox, Row } from "./eng-parts"
 
-const STATE_COLOR: Record<NoteState, "grey" | "orange" | "green"> = { Pendiente: "grey", "En prueba": "orange", Resuelto: "green" }
+const STATE_COLOR: Record<NoteState, "red" | "orange" | "green"> = { Pendiente: "red", "En prueba": "orange", Resuelto: "green" }
 /** One colour per kind of note: a dot next to its name and a stripe on the card (the label keeps the normal text colour). */
 export const TYPE_COLOR: Record<NoteType, string> = {
-  Idea: "#F59E0B", "Observación": "#0EA5E9", Problema: "#EF4444", Alternativa: "#8B5CF6", "Decisión técnica": "#10B981",
-  Experimento: "#EC4899", "Corrección": "#F97316", "Mejora futura": "#14B8A6", "Lección aprendida": "#6366F1",
+  // Red, orange and green belong to the states (Pendiente, En prueba, Resuelto), so no kind uses them.
+  Idea: "#EAB308", "Observación": "#64748B", Problema: "#C026D3", Alternativa: "#7C3AED", "Decisión técnica": "#2563EB",
+  Experimento: "#06B6D4", "Corrección": "#92673A", "Mejora futura": "#818CF8", "Lección aprendida": "#F472B6",
 }
 const TypeDot = ({ type }: { type: NoteType }) => <span aria-hidden className="inline-block h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: TYPE_COLOR[type] || "#9CA3AF" }} />
 
