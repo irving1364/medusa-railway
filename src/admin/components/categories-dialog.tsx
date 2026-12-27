@@ -144,7 +144,7 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
           </div>
 
           {draft && (
-            <div className="flex flex-col gap-3 rounded-lg border border-ui-border-interactive bg-ui-bg-subtle p-4">
+            <div className="flex shrink-0 flex-col gap-3 rounded-lg border border-ui-border-interactive bg-ui-bg-subtle p-4">
               <Text size="small" weight="plus">{editing ? `Editar "${editing.name}"` : isLine ? "Nueva línea principal" : "Nueva subcategoría"}</Text>
               <div className="grid gap-3 md:grid-cols-2">
                 <div className="flex flex-col gap-1">
@@ -191,7 +191,7 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
             </div>
           )}
 
-          <div className="divide-y divide-ui-border-base overflow-hidden rounded-lg border border-ui-border-base">
+          <div className="shrink-0 divide-y divide-ui-border-base overflow-hidden rounded-lg border border-ui-border-base">
             {lines.map((l) => (
               <div key={l.id} className="divide-y divide-ui-border-base">
                 {renderRow(l, lines)}
