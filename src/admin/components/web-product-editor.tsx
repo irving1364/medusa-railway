@@ -6,6 +6,7 @@ import {
   publishProblems, suggestHandle, toForm, toPayload, updateWebProduct, type AdminProduct, type Category, type Material, type WebProductForm as FormValue,
 } from "../lib/web-products"
 import { defaultCompanyCode, listCompanies, useCompany, type Company } from "../lib/companies"
+import CategoriesDialog from "./categories-dialog"
 import MaterialsDialog from "./materials-dialog"
 import WebProductForm from "./web-product-form"
 
@@ -25,6 +26,7 @@ export default function WebProductEditor({ productId }: { productId?: string }) 
   const [previousHandles, setPreviousHandles] = useState<string[]>([])
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [materialsOpen, setMaterialsOpen] = useState(false)
+  const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [generating, setGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -154,6 +156,7 @@ export default function WebProductEditor({ productId }: { productId?: string }) 
         categories={categories}
         materials={materials}
         onManageMaterials={() => setMaterialsOpen(true)}
+        onManageCategories={() => setCategoriesOpen(true)}
         isNew={isNew}
         productId={product?.id}
         previousHandles={previousHandles}
@@ -168,6 +171,7 @@ export default function WebProductEditor({ productId }: { productId?: string }) 
       />
 
       <MaterialsDialog open={materialsOpen} onOpenChange={setMaterialsOpen} materials={materials} onChanged={setMaterials} />
+      <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} onChanged={() => listCategories().then(setCategories).catch(() => {})} />
 
       <Prompt open={confirmDelete} onOpenChange={setConfirmDelete}>
         <Prompt.Content>

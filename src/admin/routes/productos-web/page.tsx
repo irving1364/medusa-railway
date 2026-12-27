@@ -4,6 +4,7 @@ import { Badge, Button, Container, Heading, Input, Table, Text, toast } from "@m
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import CompanySwitcher from "../../components/company-switcher"
+import CategoriesDialog from "../../components/categories-dialog"
 import MaterialsDialog from "../../components/materials-dialog"
 import { companyColor, useCompanies, useCompany } from "../../lib/companies"
 import { availabilityLabel, errorMessage, fmtDate, listMaterials, listWebProducts, type AdminProduct, type Material } from "../../lib/web-products"
@@ -25,6 +26,7 @@ const WebProductsPage = () => {
   const [loading, setLoading] = useState(true)
   const [materials, setMaterials] = useState<Material[]>([])
   const [materialsOpen, setMaterialsOpen] = useState(false)
+  const [categoriesOpen, setCategoriesOpen] = useState(false)
   const [company] = useCompany()
   const companies = useCompanies()
   const channelId = company === "all" ? null : companies.find((c) => c.code === company)?.sales_channel_id || null
@@ -53,6 +55,7 @@ const WebProductsPage = () => {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <CompanySwitcher compact />
+            <Button size="small" variant="secondary" onClick={() => setCategoriesOpen(true)}>Categorías</Button>
             <Button size="small" variant="secondary" onClick={() => setMaterialsOpen(true)}>Materiales</Button>
             <Button size="small" onClick={() => navigate("/productos-web/new")}>Nuevo producto</Button>
           </div>
@@ -109,6 +112,7 @@ const WebProductsPage = () => {
         <div className="px-6 py-3"><Text size="xsmall" className="text-ui-fg-subtle">{loading ? "Cargando…" : `${count} producto${count === 1 ? "" : "s"}`}</Text></div>
       </Container>
       <MaterialsDialog open={materialsOpen} onOpenChange={setMaterialsOpen} materials={materials} onChanged={setMaterials} />
+      <CategoriesDialog open={categoriesOpen} onOpenChange={setCategoriesOpen} />
     </>
   )
 }

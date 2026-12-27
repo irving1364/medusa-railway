@@ -18,6 +18,7 @@ interface Props {
   categories: Category[]
   materials: Material[]
   onManageMaterials: () => void
+  onManageCategories?: () => void
   /** New products and drafts follow the title with their URL; published ones keep it unless edited on purpose. */
   isNew: boolean
   productId?: string
@@ -72,7 +73,7 @@ const Section = ({ s, children }: { s: (typeof SECTIONS)[number]; children: Reac
 )
 
 /** The product form from the specification (blocks 01–06) from the specification. Suggestions regenerate until a field is edited by hand. */
-export default function WebProductForm({ value, onChange, categories, materials, onManageMaterials, isNew, productId, previousHandles = [], companies = [], generating = false, onRegenerate }: Props) {
+export default function WebProductForm({ value, onChange, categories, materials, onManageMaterials, onManageCategories, isNew, productId, previousHandles = [], companies = [], generating = false, onRegenerate }: Props) {
   const lines = useMemo(() => categories.filter((c) => !c.parent_category_id), [categories])
   const category = categories.find((c) => c.id === value.categoryId) || null
   const lineId = category?.parent_category_id || (category && !category.parent_category_id ? category.id : null)
@@ -115,7 +116,7 @@ export default function WebProductForm({ value, onChange, categories, materials,
               <Input placeholder="Ej. Jaula Veterinaria de Hospitalización de 5 Estaciones" {...text("title")} />
             </Field>
           </div>
-          <Field label="Categoría principal" required>
+          <Field label="Categoría principal" required right={onManageCategories && <Button size="small" variant="transparent" type="button" onClick={onManageCategories}>Gestionar categorías</Button>}>
             <Select value={lineId || ""} onValueChange={(v) => apply({ categoryId: categories.find((c) => c.parent_category_id === v)?.id || v })}>
               <Select.Trigger><Select.Value placeholder="Seleccionar línea" /></Select.Trigger>
               <Select.Content>{lines.map((l) => <Select.Item key={l.id} value={l.id}>{l.name}</Select.Item>)}</Select.Content>
