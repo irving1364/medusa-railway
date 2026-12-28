@@ -1,8 +1,8 @@
 import { Badge, Button, FocusModal, Heading, IconButton, Input, Label, Prompt, Select, Switch, Text, Textarea, Tooltip, toast } from "@medusajs/ui"
 import { ArrowDownMini, ArrowUpMini, PencilSquare, Plus, Trash } from "@medusajs/icons"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
-  createCategory, deleteCategory, errorMessage, listManagedCategories, slugify, updateCategory, type CategoryInput, type ManagedCategory,
+  STOREFRONT_URL, createCategory, deleteCategory, webUpload, errorMessage, listManagedCategories, slugify, updateCategory, type CategoryInput, type ManagedCategory,
 } from "../lib/web-products"
 
 interface Props {
@@ -12,11 +12,14 @@ interface Props {
   onChanged?: () => void
 }
 
-type Draft = { id: string | null; name: string; handle: string; handleCustom: boolean; parent: string | null; description: string; items: string; visible: boolean }
+type Draft = { id: string | null; name: string; handle: string; handleCustom: boolean; parent: string | null; description: string; items: string; visible: boolean; photo: string }
 const NO_PARENT = "__line__"
 
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 const pad = (n: number) => String(n).padStart(2, "0")
+/** Photo the website shows when none was uploaded: the line's environment photo, or the subcategory's seeded image. */
+const LINE_PHOTO: Record<string, string> = { MED: "mobiliario-medico", VET: "mobiliario-veterinario", TEC: "mobiliario-tecnico" }
+const linePhoto = (code: string) => `${STOREFRONT_URL}/images/lineas/${LINE_PHOTO[code.split("-")[0].toUpperCase()] || LINE_PHOTO.MED}.webp`
 const numberOf = (c: ManagedCategory) => parseInt(str(c.metadata.number) || str(c.metadata.code).split("-")[1] || "0", 10) || 0
 
 /**
@@ -29,6 +32,20 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
   const [busy, setBusy] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [toDelete, setToDelete] = useState<ManagedCategory | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  /** What the website shows for a category right now (uploaded photo, else its default). */
+  const shownPhoto = (c: { metadata: Record<string, unknown>; parent_category_id: string | null }) => {
+    const parent = c.parent_category_id ? cats.find((x) => x.id === c.parent_category_id) : null
+    const code = str((parent || c).metadata.code)
+    return str(c.metadata.photo) || (c.parent_category_id ? str(c.metadata.image) : "") || linePhoto(code)
+  }
+  const upload = async (file: File | undefined) => {
+    if (!file || !draft) return
+    setUploading(true)
+    try { const [f] = await webUpload([file]); setDraft((d) => (d ? { ...d, photo: f.url } : d)) } catch (e) { toast.error(errorMessage(e, "No se pudo subir la foto")) } finally { setUploading(false); if (fileRef.current) fileRef.current.value = "" }
+  }
 
   const load = () => {
     setLoading(true)
@@ -60,14 +77,14 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
     return { code, number: pad(n) }
   }
 
-  const startNew = (parent: string | null) => setDraft({ id: null, name: "", handle: "", handleCustom: false, parent, description: "", items: "", visible: true })
-  const startEdit = (c: ManagedCategory) => setDraft({ id: c.id, name: c.name, handle: c.handle, handleCustom: true, parent: c.parent_category_id, description: c.description, items: str(c.metadata.items), visible: c.is_active && !c.is_internal })
+  const startNew = (parent: string | null) => setDraft({ id: null, name: "", handle: "", handleCustom: false, parent, description: "", items: "", visible: true, photo: "" })
+  const startEdit = (c: ManagedCategory) => setDraft({ id: c.id, name: c.name, handle: c.handle, handleCustom: true, parent: c.parent_category_id, description: c.description, items: str(c.metadata.items), visible: c.is_active && !c.is_internal, photo: str(c.metadata.photo) })
 
   const save = async () => {
     if (!draft || !draft.name.trim()) return
     const current = draft.id ? cats.find((c) => c.id === draft.id) : null
     const parentChanged = !current || (current.parent_category_id || null) !== (draft.parent || null)
-    const meta: Record<string, unknown> = { ...(current?.metadata || {}), items: draft.parent ? draft.items.trim() || null : null }
+    const meta: Record<string, unknown> = { ...(current?.metadata || {}), items: draft.parent ? draft.items.trim() || null : null, photo: draft.photo || null }
     if (parentChanged) Object.assign(meta, codeFor(draft.name, draft.parent, draft.id))
     const body: CategoryInput = {
       name: draft.name.trim(),
@@ -105,6 +122,7 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
     const blocked = kids.length > 0 ? "Tiene subcategorías: elimínelas o muévalas primero" : c.product_count > 0 ? `Tiene ${c.product_count} producto${c.product_count === 1 ? "" : "s"}: cámbielos de categoría primero` : null
     return (
       <div key={c.id} className={`flex items-center gap-2 px-3 py-2 ${child ? "pl-9" : "bg-ui-bg-subtle"}`}>
+        <img src={shownPhoto(c)} alt="" className={`shrink-0 rounded object-cover ${child ? "h-8 w-11" : "h-10 w-14"}`} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Text size="small" weight={child ? "regular" : "plus"} className={visible ? "" : "text-ui-fg-muted"}>{c.name}</Text>
@@ -176,6 +194,20 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
                   <Label size="small">Descripción</Label>
                   <Textarea rows={2} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} placeholder="Texto corto que se muestra en la web" />
                 </div>
+                <div className="flex flex-col gap-1 md:col-span-2">
+                  <Label size="small">Foto</Label>
+                  <div className="flex items-center gap-3">
+                    <img src={draft.photo || shownPhoto({ metadata: { ...(editing?.metadata || {}), photo: "" }, parent_category_id: draft.parent })} alt="" className="h-20 w-28 shrink-0 rounded-md border border-ui-border-base object-cover" />
+                    <div className="flex flex-col gap-1">
+                      <div className="flex gap-2">
+                        <Button size="small" variant="secondary" type="button" isLoading={uploading} onClick={() => fileRef.current?.click()}>{draft.photo ? "Cambiar foto" : "Subir foto"}</Button>
+                        {draft.photo && <Button size="small" variant="transparent" type="button" onClick={() => setDraft({ ...draft, photo: "" })}>Quitar</Button>}
+                      </div>
+                      <Text size="xsmall" className="text-ui-fg-subtle">{draft.photo ? "Foto propia. Se ve en la web al guardar." : "Foto por defecto de la web. Suba una para cambiarla."} Horizontal, idealmente 1600 × 1200 px.</Text>
+                    </div>
+                    <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
+                  </div>
+                </div>
                 {!isLine && (
                   <div className="flex flex-col gap-1 md:col-span-2">
                     <Label size="small">Productos incluidos</Label>
@@ -186,7 +218,7 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
               {isLine && !editing && <Text size="xsmall" className="text-ui-fg-subtle">Una línea nueva aparece en el menú de la web. Después agréguele subcategorías con el botón +.</Text>}
               <div className="flex justify-end gap-2">
                 <Button size="small" variant="secondary" type="button" onClick={() => setDraft(null)} disabled={busy}>Cancelar</Button>
-                <Button size="small" type="button" onClick={save} isLoading={busy} disabled={!draft.name.trim()}>Guardar</Button>
+                <Button size="small" type="button" onClick={save} isLoading={busy} disabled={!draft.name.trim() || uploading}>Guardar</Button>
               </div>
             </div>
           )}
