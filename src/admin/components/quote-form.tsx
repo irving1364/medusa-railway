@@ -133,7 +133,7 @@ export default function QuoteForm({ value, onChange, profile, lockStore, disable
 
       <Container className="divide-y p-0">
         <div className="px-6 py-4"><Heading level="h2">Productos y servicios</Heading><Text size="small" className="text-ui-fg-subtle">Desde el catálogo (referencia, descripción y precio precargados) o líneas libres para trabajos a medida.</Text></div>
-        <div className="px-6 py-4"><QuoteLines lines={value.lines} taxRate={profile?.tax_rate ?? 7} onChange={(lines, hint) => onChange({ ...value, lines, ...(hint && !value.lead_time.trim() ? { lead_time: hint } : {}) })} disabled={disabled} /></div>
+        <div className="px-6 py-4"><QuoteLines lines={value.lines} company={value.store} taxRate={profile?.tax_rate ?? 7} onChange={(lines, hint) => onChange({ ...value, lines, ...(hint && !value.lead_time.trim() ? { lead_time: hint } : {}) })} disabled={disabled} /></div>
       </Container>
 
       <Container className="divide-y p-0">

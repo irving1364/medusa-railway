@@ -18,7 +18,7 @@ export interface Material { id: string; name: string; active: boolean; sort_orde
 
 /* Colours and finishes ("Colores y acabados") */
 export type FinishGroup = "structure" | "upholstery"
-export interface Finish { id: string; group: FinishGroup; name: string; code: string | null; hex: string; metallic: boolean; description: string | null; extra_cost: boolean; active: boolean; sort_order: number }
+export interface Finish { id: string; group: FinishGroup; name: string; code: string | null; hex: string; metallic: boolean; description: string | null; extra_cost: boolean; companies: string[] | null; active: boolean; sort_order: number }
 export const FINISH_GROUPS: { value: FinishGroup; label: string; short: string; hint: string }[] = [
   { value: "structure", label: "Color de estructura", short: "Estructura", hint: "Pintura electrostática del cuerpo o metal sin pintar." },
   { value: "upholstery", label: "Color de tapiz", short: "Tapiz", hint: "Tapizado de asientos, respaldos y colchonetas." },
@@ -51,7 +51,13 @@ export const productFinishes = (metadata: unknown): ProductFinishes | null => {
   return f.structure || f.upholstery ? f : null
 }
 
-export interface Category { id: string; name: string; handle: string; parent_category_id: string | null }
+/** Companies (codes) whose web shows a colour or a category line. Empty or missing = KARVEN, the only web before companies were split. */
+export const companiesOf = (v: unknown): string[] => (Array.isArray(v) && v.length ? v.map(String) : ["karven"])
+/** True when the item belongs to one of the given companies; no companies given = no filter. */
+export const forCompanies = (itemCompanies: unknown, codes: string[]) => !codes.length || companiesOf(itemCompanies).some((c) => codes.includes(c))
+
+/** `companies` is the line's (metadata.companies); subcategories inherit it from their line. */
+export interface Category { id: string; name: string; handle: string; parent_category_id: string | null; companies: string[] }
 
 /** One purchasable variant (size/model). `id` is empty for variants added in the form and not saved yet. */
 export interface VariantRow { id: string; title: string; sku: string; price: string; length: string; width: string; height: string }
@@ -382,11 +388,16 @@ export const featuredCollectionId = async (): Promise<string | null> => {
 }
 export const updateWebProduct = (id: string, body: Record<string, unknown>) => sdk.admin.product.update(id, body as unknown as HttpTypes.AdminUpdateProduct, { fields: PRODUCT_FIELDS })
 
+/** Companies of each category: a line's own metadata.companies, inherited by its subcategories. */
+const withCompanies = <T extends { id: string; parent_category_id?: string | null; metadata?: Record<string, unknown> | null }>(rows: T[]) => {
+  const meta = new Map(rows.map((c) => [c.id, c.metadata || {}]))
+  return rows.map((c) => ({ row: c, companies: companiesOf((c.parent_category_id ? meta.get(c.parent_category_id) : c.metadata)?.companies) }))
+}
+
 export const listCategories = async (): Promise<Category[]> => {
-  const { product_categories } = await sdk.admin.productCategory.list({ limit: 200, fields: "id,name,handle,parent_category_id,rank" } as HttpTypes.AdminProductCategoryListParams)
-  return (product_categories || [])
-    .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
-    .map((c) => ({ id: c.id, name: c.name, handle: c.handle, parent_category_id: c.parent_category_id || null }))
+  const { product_categories } = await sdk.admin.productCategory.list({ limit: 500, fields: "id,name,handle,parent_category_id,rank,metadata" } as HttpTypes.AdminProductCategoryListParams)
+  return withCompanies((product_categories || []).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)))
+    .map(({ row: c, companies }) => ({ id: c.id, name: c.name, handle: c.handle, parent_category_id: c.parent_category_id || null, companies }))
 }
 
 /** Full category row for the "Categorías" manager (lines = parents, subcategories = children). */
@@ -400,8 +411,8 @@ export interface ManagedCategory extends Category {
 }
 export const listManagedCategories = async (): Promise<ManagedCategory[]> => {
   const { product_categories } = await sdk.admin.productCategory.list({ limit: 500, fields: "id,name,handle,description,rank,parent_category_id,is_active,is_internal,metadata,products.id" } as HttpTypes.AdminProductCategoryListParams)
-  return ((product_categories || []) as unknown as (ManagedCategory & { products?: { id: string }[] | null; description: string | null; metadata: Record<string, unknown> | null })[])
-    .map((c) => ({ id: c.id, name: c.name, handle: c.handle, parent_category_id: c.parent_category_id || null, description: c.description || "", rank: c.rank ?? 0, is_active: !!c.is_active, is_internal: !!c.is_internal, metadata: c.metadata || {}, product_count: (c.products || []).length }))
+  return withCompanies((product_categories || []) as unknown as (ManagedCategory & { products?: { id: string }[] | null; description: string | null; metadata: Record<string, unknown> | null })[])
+    .map(({ row: c, companies }) => ({ id: c.id, name: c.name, handle: c.handle, parent_category_id: c.parent_category_id || null, companies, description: c.description || "", rank: c.rank ?? 0, is_active: !!c.is_active, is_internal: !!c.is_internal, metadata: c.metadata || {}, product_count: (c.products || []).length }))
     .sort((a, b) => a.rank - b.rank)
 }
 export type CategoryInput = { name?: string; handle?: string; description?: string; parent_category_id?: string | null; is_active?: boolean; is_internal?: boolean; rank?: number; metadata?: Record<string, unknown> }

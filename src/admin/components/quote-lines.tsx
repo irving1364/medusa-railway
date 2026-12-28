@@ -3,7 +3,7 @@ import { Badge, Button, IconButton, Input, Text, Textarea, Tooltip } from "@medu
 import { ArrowDownMini, ArrowUpMini, Plus, Trash } from "@medusajs/icons"
 import { useEffect, useRef, useState } from "react"
 import { lineAmount, lineFromProduct, money, newLine, productLeadTime, searchProducts, totalsOf, type QuoteLine } from "../lib/quotes"
-import { listFinishes, productFinishes, type Finish, type ProductFinishes } from "../lib/web-products"
+import { forCompanies, listFinishes, productFinishes, type Finish, type ProductFinishes } from "../lib/web-products"
 import { sdk } from "../lib/sdk"
 import QuoteLineFinishes from "./quote-line-finishes"
 
@@ -13,10 +13,12 @@ interface Props {
   /** `leadTimeHint`: lead time of the catalogue product just added (prefills the quote's "Plazo estimado") */
   onChange: (lines: QuoteLine[], leadTimeHint?: string) => void
   disabled?: boolean
+  /** Company of the quote: only its colours are offered for products that offer "all" colours. */
+  company?: string
 }
 
 /** Quote lines: catalogue picker (product + size) or free lines; quantity, unit, price, discount, tax and a technical description. */
-export default function QuoteLines({ lines, taxRate, onChange, disabled }: Props) {
+export default function QuoteLines({ lines, taxRate, onChange, disabled, company }: Props) {
   const [q, setQ] = useState("")
   const [results, setResults] = useState<HttpTypes.AdminProduct[]>([])
   const [searching, setSearching] = useState(false)
@@ -130,7 +132,7 @@ export default function QuoteLines({ lines, taxRate, onChange, disabled }: Props
                 <div className="flex flex-col gap-1 text-right"><Text size="xsmall" className="text-ui-fg-subtle">Importe</Text><Text size="small" weight="plus" className="pt-1.5">{money(lineAmount(l))}</Text></div>
               </div>
               {l.product_id && configs[l.product_id] && palette && (
-                <QuoteLineFinishes config={configs[l.product_id] as ProductFinishes} palette={palette} description={l.description} onDescription={(description) => set(i, { description })} disabled={disabled} />
+                <QuoteLineFinishes config={configs[l.product_id] as ProductFinishes} palette={palette.filter((f) => forCompanies(f.companies, company ? [company] : []))} description={l.description} onDescription={(description) => set(i, { description })} disabled={disabled} />
               )}
               <div className="mt-2 flex flex-col gap-1">
                 <Text size="xsmall" className="text-ui-fg-subtle">Descripción técnica (sale en el PDF bajo la línea)</Text>

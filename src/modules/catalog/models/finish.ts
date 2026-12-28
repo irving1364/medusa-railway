@@ -18,6 +18,8 @@ const Finish = model.define("finish", {
   description: model.text().nullable(),
   /** Shown as "Costo adicional" on the web */
   extra_cost: model.boolean().default(false),
+  /** Companies (codes) whose web offers this colour, e.g. ["karven"]. Column default set in Migration20261228100000. */
+  companies: model.json().nullable(),
   active: model.boolean().default(true),
   sort_order: model.number().default(0),
 })

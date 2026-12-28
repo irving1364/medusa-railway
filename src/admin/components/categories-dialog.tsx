@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import {
   STOREFRONT_URL, createCategory, deleteCategory, webUpload, errorMessage, listManagedCategories, slugify, updateCategory, type CategoryInput, type ManagedCategory,
 } from "../lib/web-products"
+import { COMPANY_LABEL, companyColor, defaultCompanyCode, useCompanies, useCompany, type CompanyCode } from "../lib/companies"
+import CompanySwitcher from "./company-switcher"
 
 interface Props {
   open: boolean
@@ -12,7 +14,7 @@ interface Props {
   onChanged?: () => void
 }
 
-type Draft = { id: string | null; name: string; handle: string; handleCustom: boolean; parent: string | null; description: string; items: string; visible: boolean; photo: string }
+type Draft = { id: string | null; name: string; handle: string; handleCustom: boolean; parent: string | null; description: string; items: string; visible: boolean; photo: string; companies: string[] }
 const NO_PARENT = "__line__"
 
 const str = (v: unknown) => (typeof v === "string" ? v : "")
@@ -25,6 +27,8 @@ const numberOf = (c: ManagedCategory) => parseInt(str(c.metadata.number) || str(
 /**
  * Manage the website's categories without leaving "Productos web": lines (parents) and their
  * subcategories (children). Codes like "MED-09" are filled in automatically so the storefront keeps its numbering.
+ * Each line belongs to one or more companies (metadata.companies); its subcategories follow it. The header
+ * switcher filters the list the same way as the rest of the admin.
  */
 export default function CategoriesDialog({ open, onOpenChange, onChanged }: Props) {
   const [cats, setCats] = useState<ManagedCategory[]>([])
@@ -34,6 +38,9 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
   const [toDelete, setToDelete] = useState<ManagedCategory | null>(null)
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const [company] = useCompany()
+  const companyList = useCompanies()
+  const companyCodes = (companyList.length ? companyList.map((c) => c.code) : ["fabmetal", "karven"]) as CompanyCode[]
 
   /** What the website shows for a category right now (uploaded photo, else its default). */
   const shownPhoto = (c: { metadata: Record<string, unknown>; parent_category_id: string | null }) => {
@@ -53,7 +60,9 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
   }
   useEffect(() => { if (open) { load(); setDraft(null) } }, [open])
 
-  const lines = useMemo(() => cats.filter((c) => !c.parent_category_id), [cats])
+  const allLines = useMemo(() => cats.filter((c) => !c.parent_category_id), [cats])
+  /** Lines of the company chosen in the switcher ("Todas" shows every line). */
+  const lines = useMemo(() => allLines.filter((l) => company === "all" || l.companies.includes(company)), [allLines, company])
   const childrenOf = (id: string) => cats.filter((c) => c.parent_category_id === id)
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
@@ -69,23 +78,27 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
       const n = Math.max(0, ...childrenOf(parent).filter((c) => c.id !== selfId).map(numberOf)) + 1
       return { code: `${prefix}-${pad(n)}`, number: pad(n) }
     }
-    const used = new Set(lines.filter((l) => l.id !== selfId).map((l) => str(l.metadata.code)))
+    const used = new Set(allLines.filter((l) => l.id !== selfId).map((l) => str(l.metadata.code)))
     const base = slugify(name).replace(/-/g, "").toUpperCase().slice(0, 3) || "LIN"
     let code = base
     for (let i = 2; used.has(code); i++) code = `${base.slice(0, 2)}${i}`
-    const n = Math.max(0, ...lines.filter((l) => l.id !== selfId).map(numberOf)) + 1
+    const n = Math.max(0, ...allLines.filter((l) => l.id !== selfId).map(numberOf)) + 1
     return { code, number: pad(n) }
   }
 
-  const startNew = (parent: string | null) => setDraft({ id: null, name: "", handle: "", handleCustom: false, parent, description: "", items: "", visible: true, photo: "" })
-  const startEdit = (c: ManagedCategory) => setDraft({ id: c.id, name: c.name, handle: c.handle, handleCustom: true, parent: c.parent_category_id, description: c.description, items: str(c.metadata.items), visible: c.is_active && !c.is_internal, photo: str(c.metadata.photo) })
+  const startNew = (parent: string | null) => setDraft({ id: null, name: "", handle: "", handleCustom: false, parent, description: "", items: "", visible: true, photo: "", companies: [defaultCompanyCode(company)] })
+  const startEdit = (c: ManagedCategory) => setDraft({ id: c.id, name: c.name, handle: c.handle, handleCustom: true, parent: c.parent_category_id, description: c.description, items: str(c.metadata.items), visible: c.is_active && !c.is_internal, photo: str(c.metadata.photo), companies: c.companies })
+  const toggleCompany = (code: string, on: boolean) => draft && setDraft({ ...draft, companies: on ? [...draft.companies.filter((x) => x !== code), code] : draft.companies.filter((x) => x !== code) })
 
   const save = async () => {
-    if (!draft || !draft.name.trim()) return
+    if (!draft || !draft.name.trim() || (!draft.parent && !draft.companies.length)) return
     const current = draft.id ? cats.find((c) => c.id === draft.id) : null
     const parentChanged = !current || (current.parent_category_id || null) !== (draft.parent || null)
     const meta: Record<string, unknown> = { ...(current?.metadata || {}), items: draft.parent ? draft.items.trim() || null : null, photo: draft.photo || null }
     if (parentChanged) Object.assign(meta, codeFor(draft.name, draft.parent, draft.id))
+    // Lines keep the companies whose web shows them; subcategories follow their line
+    if (draft.parent) delete meta.companies
+    else meta.companies = companyCodes.filter((c) => draft.companies.includes(c))
     const body: CategoryInput = {
       name: draft.name.trim(),
       handle: (draft.handle.trim() ? slugify(draft.handle) : slugify(draft.name)) || undefined,
@@ -99,11 +112,12 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
     if (ok) setDraft(null)
   }
 
+  /** Takes the place of the neighbour shown above/below. Uses the neighbour's rank, so it also works when the list is filtered by company. */
   const move = (c: ManagedCategory, siblings: ManagedCategory[], dir: -1 | 1) => {
     const i = siblings.findIndex((s) => s.id === c.id)
-    const j = i + dir
-    if (j < 0 || j >= siblings.length) return
-    run(() => updateCategory(c.id, { rank: j }), "Orden actualizado")
+    const other = siblings[i + dir]
+    if (!other) return
+    run(() => updateCategory(c.id, { rank: other.rank }), "Orden actualizado")
   }
 
   const toggleVisible = (c: ManagedCategory) => run(() => updateCategory(c.id, { is_active: !(c.is_active && !c.is_internal), is_internal: false }), c.is_active && !c.is_internal ? "Categoría oculta en la web" : "Categoría visible en la web")
@@ -127,6 +141,7 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
           <div className="flex flex-wrap items-center gap-2">
             <Text size="small" weight={child ? "regular" : "plus"} className={visible ? "" : "text-ui-fg-muted"}>{c.name}</Text>
             {str(c.metadata.code) && <Badge size="2xsmall" color="grey">{str(c.metadata.code)}</Badge>}
+            {!child && c.companies.map((code) => <Badge key={code} size="2xsmall" color={companyColor(code)}>{COMPANY_LABEL[code as CompanyCode] || code}</Badge>)}
             {!visible && <Badge size="2xsmall" color="orange">Oculta</Badge>}
           </div>
           <Text size="xsmall" className="text-ui-fg-subtle">
@@ -151,6 +166,7 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
       <FocusModal.Content className="max-w-3xl">
         <FocusModal.Header>
           <div className="flex w-full items-center justify-end gap-2 pr-2">
+            <div className="mr-auto"><CompanySwitcher compact /></div>
             <Button size="small" variant="secondary" type="button" onClick={() => startNew(null)} disabled={busy}>Nueva línea principal</Button>
             <Button size="small" type="button" onClick={() => startNew(lines[0]?.id || null)} disabled={busy || !lines.length}>Nueva subcategoría</Button>
           </div>
@@ -158,7 +174,7 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
         <FocusModal.Body className="flex flex-col gap-4 overflow-y-auto p-6">
           <div>
             <Heading level="h2">Categorías de la web</Heading>
-            <Text size="small" className="text-ui-fg-subtle">Las <b>líneas principales</b> (categoría madre) agrupan <b>subcategorías</b> (categoría hija). Los productos se asignan a una subcategoría. Los cambios se ven en la web en unos minutos.</Text>
+            <Text size="small" className="text-ui-fg-subtle">Las <b>líneas principales</b> (categoría madre) agrupan <b>subcategorías</b> (categoría hija). Los productos se asignan a una subcategoría. Cada línea se muestra solo en la web de las empresas marcadas, y sus subcategorías la siguen. Los cambios se ven en la web en unos minutos.</Text>
           </div>
 
           {draft && (
@@ -177,7 +193,7 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
                     <Select.Trigger><Select.Value /></Select.Trigger>
                     <Select.Content>
                       <Select.Item value={NO_PARENT}>— Es una línea principal —</Select.Item>
-                      {lines.filter((l) => l.id !== draft.id).map((l) => <Select.Item key={l.id} value={l.id}>{l.name}</Select.Item>)}
+                      {allLines.filter((l) => l.id !== draft.id && (l.id === draft.parent || lines.includes(l))).map((l) => <Select.Item key={l.id} value={l.id}>{l.name}</Select.Item>)}
                     </Select.Content>
                   </Select>
                 </div>
@@ -185,6 +201,24 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
                   <Label size="small">Dirección en la web</Label>
                   <Input size="small" value={draft.handle} placeholder="se genera del nombre" onChange={(e) => setDraft({ ...draft, handle: e.target.value, handleCustom: true })} />
                   {editing && draft.handle !== editing.handle && <Text size="xsmall" className="text-ui-fg-error">Cambiar la dirección rompe los enlaces que ya se hayan compartido.</Text>}
+                </div>
+                <div className="flex flex-col gap-1 md:col-span-2">
+                  <Label size="small">Se muestra en la web de</Label>
+                  {isLine ? (
+                    <div className="flex flex-wrap items-center gap-4">
+                      {companyCodes.map((code) => (
+                        <label key={code} className="flex items-center gap-2">
+                          <Switch size="small" checked={draft.companies.includes(code)} onCheckedChange={(v) => toggleCompany(code, v)} />
+                          <Text size="small">{COMPANY_LABEL[code] || code}</Text>
+                        </label>
+                      ))}
+                      {!draft.companies.length && <Text size="xsmall" className="text-ui-fg-error">Elija al menos una empresa.</Text>}
+                    </div>
+                  ) : (
+                    <Text size="xsmall" className="text-ui-fg-subtle">
+                      {(() => { const p = allLines.find((l) => l.id === draft.parent); return p ? `${p.companies.map((code) => COMPANY_LABEL[code as CompanyCode] || code).join(" y ")} (igual que su línea «${p.name}»).` : "—" })()}
+                    </Text>
+                  )}
                 </div>
                 <div className="flex items-center gap-2 pt-5">
                   <Switch id="cat-visible" checked={draft.visible} onCheckedChange={(v) => setDraft({ ...draft, visible: v })} />
@@ -218,7 +252,7 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
               {isLine && !editing && <Text size="xsmall" className="text-ui-fg-subtle">Una línea nueva aparece en el menú de la web. Después agréguele subcategorías con el botón +.</Text>}
               <div className="flex justify-end gap-2">
                 <Button size="small" variant="secondary" type="button" onClick={() => setDraft(null)} disabled={busy}>Cancelar</Button>
-                <Button size="small" type="button" onClick={save} isLoading={busy} disabled={!draft.name.trim() || uploading}>Guardar</Button>
+                <Button size="small" type="button" onClick={save} isLoading={busy} disabled={!draft.name.trim() || uploading || (isLine && !draft.companies.length)}>Guardar</Button>
               </div>
             </div>
           )}
@@ -231,7 +265,7 @@ export default function CategoriesDialog({ open, onOpenChange, onChanged }: Prop
                 {childrenOf(l.id).length === 0 && <div className="py-2 pl-9"><Text size="xsmall" className="text-ui-fg-muted">Sin subcategorías.</Text></div>}
               </div>
             ))}
-            {!loading && lines.length === 0 && <div className="px-3 py-4"><Text size="small" className="text-ui-fg-subtle">Todavía no hay categorías. Cree la primera línea principal.</Text></div>}
+            {!loading && lines.length === 0 && <div className="px-3 py-4"><Text size="small" className="text-ui-fg-subtle">{allLines.length ? `${COMPANY_LABEL[company]} todavía no tiene líneas. Cree la primera línea principal, o marque esta empresa en una línea existente (cambie a «Todas» para verlas).` : "Todavía no hay categorías. Cree la primera línea principal."}</Text></div>}
             {loading && !cats.length && <div className="px-3 py-4"><Text size="small" className="text-ui-fg-subtle">Cargando…</Text></div>}
           </div>
         </FocusModal.Body>

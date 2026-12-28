@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { PROJECT_MODULE } from "../../../modules/project"
 import type ProjectModuleService from "../../../modules/project/service"
+import { storeCompany } from "../company-scope"
 
 export const PUBLIC_FIELDS = [
   "id", "title", "slug", "line", "specialty", "work_type", "client_name", "location", "year", "summary",
@@ -8,11 +9,11 @@ export const PUBLIC_FIELDS = [
   "seo_title", "seo_description", "status", "published_at", "sort_order", "updated_at",
 ]
 
-/** GET /store/projects?line=&limit= — published projects for the portfolio page. */
+/** GET /store/projects?line=&limit=&company= — published projects for the portfolio page (company defaults to the publishable key's). */
 export async function GET(req: MedusaRequest, res: MedusaResponse) {
   const service = req.scope.resolve(PROJECT_MODULE) as ProjectModuleService
   const line = String(req.query.line || "").trim()
-  const company = String(req.query.company || "").trim()
+  const company = await storeCompany(req)
   const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 200)
   const filters: Record<string, unknown> = { status: "published" }
   if (line) filters.line = line

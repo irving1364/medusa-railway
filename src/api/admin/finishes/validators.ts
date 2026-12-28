@@ -8,6 +8,7 @@ export const CreateFinishSchema = z.object({
   metallic: z.boolean().optional(),
   description: z.string().trim().max(120).nullable().optional(),
   extra_cost: z.boolean().optional(),
+  companies: z.array(z.enum(["karven", "fabmetal"])).min(1, "Elija al menos una empresa").optional(),
   active: z.boolean().optional(),
   sort_order: z.number().int().min(0).max(100000).optional(),
 })

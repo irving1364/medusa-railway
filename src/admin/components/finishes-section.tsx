@@ -1,19 +1,22 @@
 import { Badge, Button, Label, Select, Switch, Text } from "@medusajs/ui"
-import { useEffect, useState } from "react"
-import { FINISH_GROUPS, finishLabel, listFinishes, offered, swatchStyle, type Finish, type FinishGroup, type ProductFinishes, type ImageItem } from "../lib/web-products"
+import { useEffect, useMemo, useState } from "react"
+import { FINISH_GROUPS, finishLabel, forCompanies, listFinishes, offered, swatchStyle, type Finish, type FinishGroup, type ProductFinishes, type ImageItem } from "../lib/web-products"
 import FinishesDialog from "./finishes-dialog"
 
 interface Props {
   value: ProductFinishes
   onChange: (next: ProductFinishes) => void
   images: ImageItem[]
+  /** Company codes whose web shows the product: only their colours are offered. Empty = every colour. */
+  companies?: string[]
 }
 
 const NONE = "__none"
 
 /** "Colores y acabados" block of the product form: which colours the web offers and which photo shows each one. */
-export default function FinishesSection({ value, onChange, images }: Props) {
-  const [palette, setPalette] = useState<Finish[]>([])
+export default function FinishesSection({ value, onChange, images, companies = [] }: Props) {
+  const [allFinishes, setPalette] = useState<Finish[]>([])
+  const palette = useMemo(() => allFinishes.filter((f) => forCompanies(f.companies, companies)), [allFinishes, companies.join(",")])
   const [loaded, setLoaded] = useState(false)
   const [manage, setManage] = useState(false)
 
@@ -118,7 +121,7 @@ export default function FinishesSection({ value, onChange, images }: Props) {
         </div>
       )}
 
-      <FinishesDialog open={manage} onOpenChange={setManage} finishes={palette} onChanged={setPalette} />
+      <FinishesDialog open={manage} onOpenChange={setManage} finishes={allFinishes} onChanged={setPalette} />
     </div>
   )
 }

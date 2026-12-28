@@ -3,7 +3,7 @@ import LeadTimeSelect, { LEAD_TIME_TITLE } from "./lead-time-select"
 import { ArrowPath, Plus, Trash } from "@medusajs/icons"
 import { useMemo } from "react"
 import {
-  AVAILABILITY, STOREFRONT_URL, dimensionsLine, publishProblems, slugify, suggestAlt, suggestHandle, suggestSeoDescription, suggestSeoTitle, suggestSubtitle,
+  AVAILABILITY, STOREFRONT_URL, dimensionsLine, forCompanies, publishProblems, slugify, suggestAlt, suggestHandle, suggestSeoDescription, suggestSeoTitle, suggestSubtitle,
   type Category, type Material, type VariantRow, type WebProductForm,
 } from "../lib/web-products"
 import type { Company } from "../lib/companies"
@@ -74,9 +74,13 @@ const Section = ({ s, children }: { s: (typeof SECTIONS)[number]; children: Reac
 
 /** The product form from the specification (blocks 01–06) from the specification. Suggestions regenerate until a field is edited by hand. */
 export default function WebProductForm({ value, onChange, categories, materials, onManageMaterials, onManageCategories, isNew, productId, previousHandles = [], companies = [], generating = false, onRegenerate }: Props) {
-  const lines = useMemo(() => categories.filter((c) => !c.parent_category_id), [categories])
   const category = categories.find((c) => c.id === value.categoryId) || null
   const lineId = category?.parent_category_id || (category && !category.parent_category_id ? category.id : null)
+  /** Companies whose web shows this product (block 06); categories and colours are offered for those companies. */
+  const productCompanies = useMemo(() => companies.filter((c) => c.sales_channel_id && value.salesChannelIds.includes(c.sales_channel_id)).map((c) => c.code as string), [companies, value.salesChannelIds])
+  const lines = useMemo(() => categories.filter((c) => !c.parent_category_id && (c.id === lineId || forCompanies(c.companies, productCompanies))), [categories, lineId, productCompanies])
+  const line = categories.find((c) => c.id === lineId) || null
+  const lineMissing = line ? companies.filter((c) => productCompanies.includes(c.code) && !line.companies.includes(c.code)).map((c) => c.name) : []
   const subcats = useMemo(() => categories.filter((c) => c.parent_category_id === lineId), [categories, lineId])
   const autoHandle = isNew || value.status === "draft"
 
@@ -116,7 +120,7 @@ export default function WebProductForm({ value, onChange, categories, materials,
               <Input placeholder="Ej. Jaula Veterinaria de Hospitalización de 5 Estaciones" {...text("title")} />
             </Field>
           </div>
-          <Field label="Categoría principal" required right={onManageCategories && <Button size="small" variant="transparent" type="button" onClick={onManageCategories}>Gestionar categorías</Button>}>
+          <Field label="Categoría principal" required hint={lineMissing.length ? `Esta línea no se muestra en la web de ${lineMissing.join(" y ")}. Elija otra o márquela para esa empresa en «Gestionar categorías».` : undefined} right={onManageCategories && <Button size="small" variant="transparent" type="button" onClick={onManageCategories}>Gestionar categorías</Button>}>
             <Select value={lineId || ""} onValueChange={(v) => apply({ categoryId: categories.find((c) => c.parent_category_id === v)?.id || v })}>
               <Select.Trigger><Select.Value placeholder="Seleccionar línea" /></Select.Trigger>
               <Select.Content>{lines.map((l) => <Select.Item key={l.id} value={l.id}>{l.name}</Select.Item>)}</Select.Content>
@@ -258,7 +262,7 @@ export default function WebProductForm({ value, onChange, categories, materials,
 
       {/* 03 */}
       <Section s={SECTIONS[2]}>
-        <FinishesSection value={value.finishes} onChange={(finishes) => onChange({ ...value, finishes })} images={value.images} />
+        <FinishesSection value={value.finishes} onChange={(finishes) => onChange({ ...value, finishes })} images={value.images} companies={productCompanies} />
       </Section>
 
       {/* 04 */}
