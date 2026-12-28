@@ -55,7 +55,7 @@ const makeStyles = ({ StyleSheet }: PdfLib, NAVY: string) => StyleSheet.create({
   td: { paddingVertical: 7, paddingHorizontal: 8, borderRightWidth: 1, borderRightColor: LINE, lineHeight: 1.25 },
   descRow: { borderTopWidth: 1, borderTopColor: LINE, paddingVertical: 8, paddingHorizontal: 8 },
   desc: { fontStyle: "italic", fontSize: 8.5, color: INK, lineHeight: 1.4 },
-  cDesc: { width: "46%" }, cQty: { width: "11%", textAlign: "right" }, cPrice: { width: "14%", textAlign: "right" }, cTax: { width: "13%", textAlign: "right" }, cAmt: { width: "16%", textAlign: "right", borderRightWidth: 0 },
+  cDesc: { width: "42%" }, cQty: { width: "15%", textAlign: "right" }, cPrice: { width: "14%", textAlign: "right" }, cTax: { width: "13%", textAlign: "right" }, cAmt: { width: "16%", textAlign: "right", borderRightWidth: 0 },
   totals: { marginTop: 18, marginLeft: "auto", width: "48%", borderWidth: 1, borderColor: LINE, borderRadius: 6, overflow: "hidden" },
   totalRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, paddingHorizontal: 10, borderTopWidth: 1, borderTopColor: LINE },
   totalMain: { backgroundColor: NAVY, color: "#FFFFFF", fontWeight: 600 },
@@ -163,7 +163,7 @@ const build = (lib: PdfLib, accent: string) => {
             <View key={l.id || i}>
               <View style={s.row} wrap={false}>
                 <View style={[s.td, s.cDesc]}><Text>{l.ref ? `[${l.ref}] ` : ""}{l.title}</Text></View>
-                <View style={[s.td, s.cQty]}><Text>{num(l.quantity)}</Text><Text style={{ color: MUTED, fontSize: 8 }}>{unitShort(l.unit)}</Text></View>
+                <View style={[s.td, s.cQty]}><Text>{l.unit ? <Text style={{ color: MUTED, fontSize: 8 }}>{unitShort(l.unit)} </Text> : null}{num(l.quantity)}</Text></View>
                 <View style={[s.td, s.cPrice]}><Text>{money(l.unit_price)}</Text>{l.discount_pct ? <Text style={{ color: MUTED, fontSize: 8 }}>-{pct(l.discount_pct)}%</Text> : null}</View>
                 <View style={[s.td, s.cTax]}><Text>{l.tax_rate ? `ITBMS ${pct(l.tax_rate)}%` : "Exento"}</Text></View>
                 <View style={[s.td, s.cAmt]}><Text>{money(lineAmount(l))}</Text></View>

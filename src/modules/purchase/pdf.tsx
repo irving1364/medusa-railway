@@ -42,7 +42,7 @@ const makeStyles = ({ StyleSheet }: PdfLib, NAVY: string) => StyleSheet.create({
   td: { paddingVertical: 7, paddingHorizontal: 8, borderRightWidth: 1, borderRightColor: LINE, lineHeight: 1.25 },
   descRow: { borderTopWidth: 1, borderTopColor: LINE, paddingVertical: 6, paddingHorizontal: 8 },
   desc: { fontStyle: "italic", fontSize: 8.5, lineHeight: 1.4 },
-  cDesc: { width: "41%" }, cQty: { width: "9%", textAlign: "right" }, cPrice: { width: "13%", textAlign: "right" }, cDisc: { width: "8%", textAlign: "right" }, cTax: { width: "14%", textAlign: "right" }, cAmt: { width: "15%", textAlign: "right", borderRightWidth: 0 },
+  cDesc: { width: "34%" }, cQty: { width: "16%", textAlign: "right" }, cPrice: { width: "13%", textAlign: "right" }, cDisc: { width: "8%", textAlign: "right" }, cTax: { width: "14%", textAlign: "right" }, cAmt: { width: "15%", textAlign: "right", borderRightWidth: 0 },
   totals: { marginTop: 12, marginLeft: "auto", width: "34%", borderWidth: 1, borderColor: LINE, borderRadius: 6, overflow: "hidden" },
   totalRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, paddingHorizontal: 10, borderTopWidth: 1, borderTopColor: LINE },
   totalMain: { backgroundColor: NAVY, color: "#FFFFFF", fontWeight: 600 },
@@ -129,7 +129,7 @@ const build = (lib: PdfLib, accent: string) => {
               <View key={l.id || i}>
                 <View style={s.row} wrap={false}>
                   <View style={[s.td, s.cDesc]}><Text>{l.ref ? `[${l.ref}] ` : ""}{l.title}</Text></View>
-                  <View style={[s.td, s.cQty]}><Text>{num(l.quantity)}</Text>{l.unit ? <Text style={{ color: MUTED, fontSize: 8 }}>{unitShort(l.unit)}</Text> : null}</View>
+                  <View style={[s.td, s.cQty]}><Text>{l.unit ? <Text style={{ color: MUTED, fontSize: 8 }}>{unitShort(l.unit)} </Text> : null}{num(l.quantity)}</Text></View>
                   <View style={[s.td, s.cPrice]}><Text>{num(l.unit_price)}</Text></View>
                   <View style={[s.td, s.cDisc]}><Text>{pct(l.discount_pct)}%</Text></View>
                   <View style={[s.td, s.cTax]}><Text>{l.tax_rate ? `ITBMS ${pct(l.tax_rate)}%` : "Exento"}</Text></View>
